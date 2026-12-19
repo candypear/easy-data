@@ -1,7 +1,6 @@
 # AdminPro 核心能力 API 速查表（AI Quick Reference）
 
 > 本文件专为快速检索设计。开发业务时直接参照以下导入路径与核心 Props，无需通读 `src/core/` 源码。
-> *(注：随阶段 1～4 代码落地同步校准具体类型路径。)*
 
 ---
 
@@ -69,6 +68,7 @@
 
 <StatCard title="总用户数" :value="12840" trend="12.4%" trend-type="up" trend-label="较上周" icon="Users" tone="primary" />
 
+<!-- traceId 推荐从 HTTP 响应头 X-Trace-Id 读取（保持后端 Result 仅三字段） -->
 <ExceptionPage :status="403" :path="route.fullPath" :trace-id="traceId" />
 ```
 

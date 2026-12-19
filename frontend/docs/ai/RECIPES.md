@@ -58,7 +58,7 @@
 1. **配置环境与代理**：更新 `.env.development` / `.env.production` 中的 `VITE_API_BASE_URL` 与 `vite.config.ts` 的 `server.proxy`；在 `src/config/app.config.ts` 中将 `enableMock` 设为 `false`（若渐进联调则保持 `enableMock: true` 并在 `mockModules` 中逐模块关闭）。
 2. **对齐响应结构与双 Token 刷新路径**：在 **`src/config/api.config.ts`** 中确认响应解包字段映射（默认 `{ code, data, message }`、`successCode: 200`）与登录/刷新/登出 Endpoint（`/api/auth/...`）及 Token 字段名（自动注入 `@/core/http` 与 `@/core/auth`，无需修改受保护的 `src/core/`）。
 3. **配置上传适配器**：在 **`src/config/api.config.ts`** 的 `uploadAdapter` 中切换为真实表单直传接口或预签名 URL（OSS/MinIO/S3）直传逻辑（自动注入 `ProUpload`）。
-4. **验证联调闭环**：验证登录 → `accessToken` 过期并发 401 自动无感刷新 → 字典加载 → 导出流式下载 → 异步导入任务轮询。
+4. **验证联调闭环**：验证登录 → `accessToken` 过期并发业务 `code === 401`（HTTP `200`，兼容 HTTP `401`）自动无感刷新 → 字典加载 → 导出流式下载 → 异步导入任务轮询。
 
 ---
 
@@ -109,5 +109,5 @@ my-business-system/
 ### 集成后 3 步快速启动
 1. 将本模板复制为 `my-business-system/frontend/`，并在全栈根目录按上方纯索引模板创建 `AGENTS.md` 与 `todo.md`；
 2. 按剧本 2（`init-new-project`）修改 `frontend/src/config/app.config.ts` 与 `theme.config.ts`（站点名、品牌色、`enableMock` / `mockModules` 开关）；
-3. 让 AI 对照后端接口契约（默认已对齐 `Result` `code=200`、HTTP 200 + `code=401` 刷新、`/api/...` 与 `current/size/records` 分页）配置 `frontend/src/config/api.config.ts` 与 `frontend/vite.config.ts` 代理，即可进入全栈业务开发。
+3. 让 AI 对照后端接口契约（默认已对齐 `Result` 固定三字段 `{ code, message, data }` 且 `code=200`、`Trace ID` 走响应头 `X-Trace-Id`、HTTP 200 + `code=401` 刷新、`/api/...` 与 `current/size/records/total` 分页）配置 `frontend/src/config/api.config.ts` 与 `frontend/vite.config.ts` 代理，即可进入全栈业务开发。
 

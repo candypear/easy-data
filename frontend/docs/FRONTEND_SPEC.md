@@ -9,9 +9,9 @@
 当本模板作为 `frontend/` 子目录集成进全栈业务仓库时，按以下职责边界协作、互不冲突：
 - **任务管理与研发流程**：统一遵循根目录 `AGENTS.md`、`todo.md`（严格 `WIP = 1` 与 5 要素格式）及 `docs/git开发规范.md`。
 - **前后端接口契约（严格对齐后端规范）**：
-  - **统一响应体**：`{ code, message, data }`（三字段固定），`code === 200` 为成功；HTTP 状态码统一为 `200`，鉴权过期（`code === 401`）由前端响应拦截器触发并发刷新队列（同时兼容 HTTP `401`）。
-  - **分页约定**：入参 `current`、`size`；出参 `IPage` 结构 `{ records, total, current, size }`。
-  - **RESTful 路由与动作**：前缀 `/api/<资源名>`（小写英文复数名词，无 `/v1`），标准动作使用 `GET / POST / PUT / DELETE`。
+  - **统一响应体**：`{ code, message, data }`（三字段固定，禁止增删字段；`Trace ID` 若需展示/复制统一通过 HTTP 响应头 `X-Trace-Id` 传递），`code === 200` 为成功；HTTP 状态码统一为 `200`，鉴权过期（`code === 401`）由前端响应拦截器触发并发刷新队列（同时兼容 HTTP `401`）。
+  - **分页约定**：入参 `current`、`size`；出参 `IPage` 核心字段 `{ records, total, current, size }`（忽略后端 MyBatis-Plus 额外序列化元数据字段如 `pages`、`orders`）。
+  - **RESTful 路由与动作**：标准 CRUD 前缀 `/api/<资源名>`（小写英文复数名词，无 `/v1`），标准动作使用 `GET / POST / PUT / DELETE`；认证及非 CRUD 功能端点（如 `/api/auth`、`/api/dashboard/stats`、`/api/screen/monitor`）不强制使用复数形式。
   - **公共字段**：主键 `id`（数据库自增 `Long`，前端类型 `EntityId = string | number`），时间字段 `createTime`、`updateTime`。
 - **前端工程边界**：修改范围仅限 `frontend/` 内部，禁止越界改动 `../backend/`（除非明确执行全栈任务且同时遵守后端规范）。
 
@@ -54,7 +54,7 @@
 
 ## 4. UI 与交互硬约束（完整规范见 `docs/UI_DESIGN_SYSTEM.md`）
 
-1. **色彩语义化**：严禁硬编码 `#xxxxxx`、`bg-white`、`bg-gray-100`、`text-gray-600`。必须使用语义 Tailwind 类：`bg-canvas`、`bg-surface`、`bg-surface-subtle`、`hover:bg-hover`、`border-border`、`border-divider`、`text-fg`、`text-fg-muted`、`bg-primary`、`text-primary`、`bg-primary-soft`，确保浅色/暗黑/7 款品牌换肤零偏差。
+1. **色彩语义化**：严禁硬编码 `#xxxxxx`、`bg-white`、`bg-gray-100`、`text-gray-600`。必须使用语义 Tailwind 类：`bg-canvas`、`bg-surface`、`bg-surface-subtle`、`hover:bg-hover`、`border-border`、`border-divider`、`text-fg`、`text-fg-muted`、`bg-primary`、`text-primary`、`bg-primary-soft`，确保浅色/暗黑/7 款品牌换肤零偏差（显式例外：钉钉 OA 风格审批流设计器节点头功能色与条件绿字见 `docs/prd.md` 第 3.2 节）。
 2. **数字与代码排版**：KPI、金额、人数、日期时间、页码必须加 `tabular-nums`；权限码、编码、Trace ID、路由路径必须用 `font-mono`。
 3. **CRUD 统一布局（方案 A）与主按钮焦点**：一体单白卡（筛选区与工具栏以 `1px` `border-divider` 分隔）；主按钮 `+ 新增` 放**表格工具栏左上角**（勾选行自动切批量操作条），同一视觉区仅保留唯一实心 `type="primary"`（筛选区 `查询` 用 `type="primary" secondary`）；操作列最多平铺 2～3 项，超出自动收进 `更多 ▾`；删除采用**混合确认**（单条常规用 `NPopconfirm` 气泡，批量/高危用 `dialog.warning` 居中弹窗）。
 4. **导航图标全覆盖**：所有一级、二级、三级菜单项均须指定 `lucide-vue-next` 线性图标名。

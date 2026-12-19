@@ -9,7 +9,7 @@
 1. **视觉与交互高度统一**：以统一 Design Token 同时驱动 **Naive UI `themeOverrides`、Tailwind CSS v4 语义变量与 ECharts 主题**，确保由本模板孵化的所有后台系统保持一致的现代清爽企业风。
 2. **基座与业务严格隔离（模式 3）**：采用物理目录隔离，将可复用的框架基座收敛至 `src/core/`，将按需重型能力收敛至 `src/core/extensions/`；业务开发集中在 `src/config/`、`src/api/`、`src/views/`、`src/locales/`，前期轻量复用、中后期可平滑抽离为独立 npm 包或同步升级 `core/`。
 3. **重型能力全部可配置、按需懒加载**：多标签页、国际化、Mock 模式、权限模式、L3 业务全局搜索、设置抽屉均通过 `src/config/app.config.ts` 统一开关控制；重型依赖（Tiptap、`md-editor-v3`、`exceljs`、ECharts、`@xyflow/vue`）均走动态导入与 Vite 独立分包，零首屏负担。
-4. **AI / Vibe Coding 一等公民设计**：根目录 `AGENTS.md` 作为纯索引（Project Map + 4 步 Workflow），配合根目录 `todo.md`（`WIP = 1`）、`docs/FRONTEND_SPEC.md`、`docs/git开发规范.md`、`docs/ai/CORE_API.md`、`docs/ai/RECIPES.md` 与黄金样板模块，使 AI 在新项目中几秒读懂架构、零偏差复用组件。
+4. **AI / Vibe Coding 一等公民设计**：全栈根目录 `AGENTS.md`（及 `frontend/AGENTS.md`）作为纯索引（Project Map + 4 步 Workflow），配合根目录 `todo.md`（`WIP = 1`）、根目录 `docs/git开发规范.md` 以及 `frontend/docs/` 下的 `FRONTEND_SPEC.md`、`ai/CORE_API.md`、`ai/RECIPES.md` 与黄金样板模块，使 AI 在新项目中几秒读懂架构、零偏差复用组件。
 
 ---
 
@@ -40,19 +40,25 @@
 ## 3. 目录架构规范（模式 3：物理隔离）
 
 ```text
-admin-template/
-├── AGENTS.md                        # 【纯索引与 4 步工作流】Project Map + Workflow 入口
-├── todo.md                          # 【任务进度清单】严格 WIP = 1 与 5 要素格式
+easy-data/
+├── AGENTS.md                        # 【全栈根目录纯索引】Project Map + 4 步 Workflow
+├── todo.md                          # 【全局任务进度清单】严格 WIP = 1 与 5 要素格式
 ├── docs/
-│   ├── FRONTEND_SPEC.md             # 前端工程规范（架构红线、组件复用映射、UI 硬约束、自检命令）
-│   ├── ARCHITECTURE.md              # 本文档：完整架构与实施蓝图
-│   ├── UI_DESIGN_SYSTEM.md          # 视觉 Token、交互约定与全 17 视图规范
-│   ├── git开发规范.md               # Git 分支管理、Conventional Commits 与协作流程
-│   ├── design-mockups/              # 19 张定稿高保真设计基线图（仓库自包含）
-│   └── ai/
-│       ├── CORE_API.md              # 核心组件/Hooks 极简 API 速查表（供 AI 低成本检索）
-│       └── RECIPES.md               # 高频 Vibe Coding 标准作业剧本（新增 CRUD/初始化/接后端）
-├── src/
+│   ├── AGENTS.MD规范.md             # AGENTS.md 编写规范
+│   ├── todo规范.md                  # todo.md 任务管理规范
+│   └── git开发规范.md               # Git 分支管理、Conventional Commits 与协作流程
+├── backend/                         # 【后端工程目录】（规范见 backend/docs/）
+└── frontend/                        # 【前端工程目录】（本模板所在位置，模式 3 物理隔离）
+    ├── AGENTS.md                    # 前端目录纯索引（引用根目录 ../todo.md 与 ../docs/git开发规范.md）
+    ├── docs/
+    │   ├── FRONTEND_SPEC.md         # 前端工程规范（架构红线、组件复用映射、UI 硬约束、自检命令）
+    │   ├── ARCHITECTURE.md          # 本文档：完整架构与实施蓝图
+    │   ├── UI_DESIGN_SYSTEM.md      # 视觉 Token、交互约定与全 17 视图规范
+    │   ├── design-mockups/          # 19 张定稿高保真设计基线图（仓库自包含）
+    │   └── ai/
+    │       ├── CORE_API.md          # 核心组件/Hooks 极简 API 速查表（供 AI 低成本检索）
+    │       └── RECIPES.md           # 高频 Vibe Coding 标准作业剧本（新增 CRUD/初始化/接后端）
+    └── src/
 │   ├── config/                      # 【项目配置与适配器注入层】新项目换肤、改名、开关功能与对接后端只需改此处
 │   │   ├── app.config.ts            # 应用名称、Logo、功能开关（多标签/i18n/全局及模块级Mock/权限模式/L3搜索/设置抽屉）
 │   │   ├── theme.config.ts          # 默认外观模式、7 款预设主题色、4 种布局、Tab 风格、过渡动效
@@ -99,8 +105,8 @@ admin-template/
 ## 4. 核心引擎详细设计
 
 ### 4.1 RESTful 协议约定与 JWT 双 Token 无感刷新
-- **统一响应结构适配器**：`src/core/http/adapter.ts` 提供标准解包引擎，默认对齐后端 `Result<T>` 规范（固定三字段 `{ code, message, data }`、成功码 `200`、HTTP 状态码统一 `200`），业务差异字段映射统一在 **`src/config/api.config.ts`** 配置注入，避免修改受保护基座 `src/core/`。
-- **RESTful 快捷工厂**：`createCrudApi<T, Query, Form>(baseUrl)` 对齐 `/api/<资源名>`（无 `/v1`）及 `GET/POST/PUT/DELETE` 动作，分页入参使用 `current`/`size`、出参使用 MyBatis-Plus `IPage` 结构 `{ records, total, current, size }`（各业务模块可在 `src/api/<module>.ts` 中按需扩展专项接口）：
+- **统一响应结构适配器**：`src/core/http/adapter.ts` 提供标准解包引擎，默认对齐后端 `Result<T>` 规范（固定三字段 `{ code, message, data }`、成功码 `200`、HTTP 状态码统一 `200`；`Trace ID` 统一通过响应头 `X-Trace-Id` 传递），业务差异字段映射统一在 **`src/config/api.config.ts`** 配置注入，避免修改受保护基座 `src/core/`。
+- **RESTful 快捷工厂**：`createCrudApi<T, Query, Form>(baseUrl)` 对齐 `/api/<资源名>`（标准 CRUD 为小写英文复数名词、无 `/v1`；认证及非 CRUD 端点如 `/api/auth`、`/api/dashboard/stats`、`/api/screen/monitor` 不强制复数）及 `GET/POST/PUT/DELETE` 动作，分页入参使用 `current`/`size`、出参使用 MyBatis-Plus `IPage` 核心字段 `{ records, total, current, size }`（忽略 `pages`、`orders` 等额外元数据字段；各业务模块可在 `src/api/<module>.ts` 中按需扩展专项接口）：
   - `list(params)` → `GET {baseUrl}`
   - `detail(id)` → `GET {baseUrl}/{id}`
   - `create(data)` → `POST {baseUrl}`

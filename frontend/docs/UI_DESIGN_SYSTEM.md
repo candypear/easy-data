@@ -44,7 +44,7 @@
 | **紫罗兰 Violet** | `#7C3AED` | AI 工具 / 创意协作平台 |
 
 ### 2.3 排版、间距与圆角标尺
-- **字体**：无衬线字体栈（`"PingFang SC", "HarmonyOS_Regular", "Helvetica Neue", "Microsoft YaHei", sans-serif`）；所有金额、KPI、统计数字、日期时间、页码 **强制添加 `tabular-nums`**（等宽数字防跳动）；权限码、字典编码、Trace ID、路由路径使用等宽代码字体（`font-mono`）。
+- **字体**：无衬线字体栈（`"PingFang SC", "HarmonyOS_Regular", "Helvetica Neue", "Microsoft YaHei", sans-serif`）；所有金额、KPI、统计数字、日期时间、页码 **强制添加 `tabular-nums`**（等宽数字防跳动）；权限码、字典编码、Trace ID（后端统一通过响应头 `X-Trace-Id` 返回，保持 `Result` 仅三字段）、路由路径使用等宽代码字体（`font-mono`）。
 - **页面间距**：
   - 主内容画布四周外边距统一 **`16px`**（`p-4`）；
   - 多卡片网格间距统一 **`16px`**（`gap-4`）；
@@ -98,11 +98,11 @@
 
 ## 5. 全套 17 大核心视图视觉基线索引（共 19 张）
 
-所有定稿高保真设计图均已归档在仓库 `docs/design-mockups/` 目录中，开发与 AI 还原 UI 时可直接参照。
+所有定稿高保真设计图均已归档在 `frontend/docs/design-mockups/` 目录中，开发与 AI 还原 UI 时可直接参照。
 
 > [!IMPORTANT]
 > **视觉基线冲突裁决说明（必读，防止看图写偏）**
-> 1. **文字规范 > 设计稿**：由于设计稿历经多批次迭代，凡图片局部细节与本文档或 `docs/FRONTEND_SPEC.md` 文字规范存在差异时，**一律以文字规范为最高真理**，严禁照抄图片中的历史偏差。
+> 1. **文字规范 > 设计稿**：由于设计稿历经多批次迭代，凡图片局部细节与本文档或 `frontend/docs/FRONTEND_SPEC.md` 文字规范存在差异时，**一律以文字规范为最高真理**，严禁照抄图片中的历史偏差。
 > 2. **App Shell 壳层视觉标杆**：顶栏 8 项固定顺序（`搜索 Ctrl+K → ↻ → ⛶ → ◐ → 中/En → 🔔(未读数) → ⚙️ → 👤`）与多标签栏右侧 `⤢ 当前页面全屏 + ▾`（方式 A），统一以 **[09a-menu-workspace.jpg](./design-mockups/09a-menu-workspace.jpg)**、**[09b-menu-tree-table.jpg](./design-mockups/09b-menu-tree-table.jpg)**、**[13-command-palette-fullscreen.jpg](./design-mockups/13-command-palette-fullscreen.jpg)**、**[14-personal-center.jpg](./design-mockups/14-personal-center.jpg)** 与 **[15-exception-403.jpg](./design-mockups/15-exception-403.jpg)** 为标准（忽略其余早期批次设计稿 `01~08`、`10~12`、`16~17b` 中顶栏缺项、`⚙️/🔔` 顺序颠倒或缺失标签栏的历史偏差）。
 > 3. **前景抽屉/弹窗专项基线**：`07`、`10`、`16`、`17a`、`17b` **仅用于参考前景抽屉或弹窗本体**，严格忽略其底层背景页（双白卡、按钮置右、残缺顶栏等均以方案 A 规范为准）。
 > 4. **单图勘误提示**：
