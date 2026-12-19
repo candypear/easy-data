@@ -8,11 +8,6 @@
 
 ## 📋 待办 (To Do)
 
-- [ ] **初始化后端工程与基础协议骨架**
-  - **完成人**：@wzq
-  - **完成时间**：2026-12-21
-  - **验收条件**：按 `docs/技术栈.md` 创建 `backend/pom.xml`（Spring Boot `3.5.16` + Java 21 + MyBatis-Plus `3.5.19` + `mybatis-plus-jsqlparser:3.5.19`，无 Lombok、无 Redis）；落地 `BaseEntity`、`Result`、`ResultCode`、`BusinessException`、`GlobalExceptionHandler`、`X-Trace-Id` 响应头过滤器与 MyBatis-Plus 分页/乐观锁/自动填充配置；`mvn dependency:tree` 无版本冲突且 `mvn compile` 通过。
-
 - [ ] **导入 MySQL 主库 DDL 与种子数据**
   - **完成人**：@wzq
   - **完成时间**：2026-12-22
@@ -71,6 +66,11 @@
 ---
 
 ## ✅ 已完成 (Done)
+
+- [x] **初始化后端工程与基础协议骨架**
+  - **完成人**：@wzq
+  - **完成时间**：2026-12-20
+  - **验收条件**：按 `docs/技术栈.md` 创建 `backend/pom.xml`（Spring Boot `3.5.16` + Java 21 + MyBatis-Plus `3.5.19` + `mybatis-plus-jsqlparser:3.5.19`，无 Lombok、无 Redis）；落地 `BaseEntity`、`Result`、`ResultCode`、`BusinessException`、`GlobalExceptionHandler`、`X-Trace-Id` 响应头过滤器与 MyBatis-Plus 分页/乐观锁/自动填充配置；`mvn dependency:tree` 无版本冲突且 `mvn compile` 通过。
 
 - [x] **完成需求与核心引擎规范及高保真原型**
   - **完成人**：@wzq

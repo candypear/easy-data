@@ -11,6 +11,8 @@ out/
 *.local
 .env.local
 .env.*.local
+application-local.yml
+backend/data/
 
 # Logs
 *.log

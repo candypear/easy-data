@@ -1,0 +1,83 @@
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  application:
+    name: easy-data-backend
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${EASYDATA_DB_URL:jdbc:mysql://127.0.0.1:3306/easy_data?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true}
+    username: ${EASYDATA_DB_USERNAME:root}
+    password: ${EASYDATA_DB_PASSWORD:}
+    hikari:
+      pool-name: EasyDataMainPool
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 300000
+      connection-timeout: 15000
+      max-lifetime: 1800000
+      connection-test-query: SELECT 1
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 200MB
+      max-request-size: 200MB
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-aliases-package: com.easydata.entity
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [traceId:%X{traceId:-}] %-5level %logger{36} - %msg%n"
+  level:
+    com.easydata: info
+
+easydata:
+  jwt:
+    # 生产环境必须通过环境变量 EASYDATA_JWT_SECRET 注入 >= 32 字节密钥
+    secret: ${EASYDATA_JWT_SECRET:EasyDataDevJwtSecretKey2026HospitalDataCenterPlatform!}
+    access-token-expire-seconds: ${EASYDATA_JWT_ACCESS_EXPIRE:7200}
+    refresh-token-expire-seconds: ${EASYDATA_JWT_REFRESH_EXPIRE:604800}
+  crypto:
+    # 生产环境必须通过环境变量 EASYDATA_AES_KEY 注入 32 字节 Base64 密钥
+    aes-key: ${EASYDATA_AES_KEY:RWFzeURhdGFEZXZBZXMyNTZHem1LZXkyMDI2ISEhISE=}
+    hmac-salt: ${EASYDATA_HMAC_SALT:EasyDataHospitalMaskHmacSalt2026!}
+  storage:
+    root-dir: ${EASYDATA_STORAGE_ROOT:./data}
+    drivers-dir: ${EASYDATA_STORAGE_ROOT:./data}/drivers
+    uploads-dir: ${EASYDATA_STORAGE_ROOT:./data}/uploads
+    exports-dir: ${EASYDATA_STORAGE_ROOT:./data}/exports
+    duckdb-temp-dir: ${EASYDATA_STORAGE_ROOT:./data}/duckdb-temp
+  sql-workbench:
+    preview-max-rows: 1000
+    default-timeout-seconds: 60
+  pipeline:
+    max-concurrent-jobs: 2
+    duckdb-memory-limit: 1GB
+    duckdb-threads: 2
+    default-archive-expire-days: 30
+    default-download-limit: 10
