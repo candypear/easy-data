@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "PingFang SC", "HarmonyOS_Regular", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --color-canvas: var(--app-canvas);
+  --color-surface: var(--app-surface);
+  --color-surface-subtle: var(--app-surface-subtle);
+  --color-hover: var(--app-hover);
+  --color-border: var(--app-border);
+  --color-divider: var(--app-divider);
+  --color-fg: var(--app-fg);
+  --color-fg-muted: var(--app-fg-muted);
+  --color-primary: var(--app-primary);
+  --color-primary-soft: var(--app-primary-soft);
+}
+
+:root {
+  --app-canvas: #F8FAFC;
+  --app-surface: #FFFFFF;
+  --app-surface-subtle: #F8FAFC;
+  --app-hover: #F1F5F9;
+  --app-border: #E2E8F0;
+  --app-divider: #F1F5F9;
+  --app-fg: #0F172A;
+  --app-fg-muted: #64748B;
+  --app-primary: #2563EB;
+  --app-primary-soft: rgba(37, 99, 235, 0.08);
+  color-scheme: light;
+}
+
+.dark {
+  --app-canvas: #0B0F19;
+  --app-surface: #111827;
+  --app-surface-subtle: #161F30;
+  --app-hover: #1E293B;
+  --app-border: #1F2937;
+  --app-divider: #1F2937;
+  --app-fg: #F8FAFC;
+  --app-fg-muted: #94A3B8;
+  --app-primary: #3B82F6;
+  --app-primary-soft: rgba(59, 130, 246, 0.16);
+  color-scheme: dark;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--app-canvas);
+  color: var(--app-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 页面切换过渡动画 */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.18s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.fade-slide-enter-from {
+  opacity: 0;
+  transform: translateX(-12px);
+}
+.fade-slide-leave-to {
+  opacity: 0;
+  transform: translateX(12px);
+}
+
+.fade-bottom-enter-active,
+.fade-bottom-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.fade-bottom-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.fade-bottom-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.fade-scale-enter-active,
+.fade-scale-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.fade-scale-enter-from {
+  opacity: 0;
+  transform: scale(0.97);
+}
+.fade-scale-leave-to {
+  opacity: 0;
+  transform: scale(1.02);
+}
