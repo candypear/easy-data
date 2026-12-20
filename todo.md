@@ -10,11 +10,6 @@
 
 ## 📋 待办 (To Do)
 
-- [ ] **实现嵌入式 DuckDB 二次加工与导出**
-  - **完成人**：@wzq
-  - **完成时间**：2027-01-16
-  - **验收条件**：按 `docs/data-pipeline.md` 接入 `duckdb_jdbc:2.0.1.0` 单任务隔离临时库（内存上限 + Spill 溢出 + `finally` 强制清理 + 并发信号量限流）；实现 7 大 P0 算子（`FILTER`/`DEDUP`/`GROUP_AGG`/`SORT`/`MASK`〔含加盐 HMAC 后处理〕/`SELECT_REORDER`/`RENAME`）、预览与全量同源编译、敏感列血缘探测与豁免留痕、`SXSSFWorkbook` 流式 `.xlsx`（长编号强制文本）与 UTF-8 BOM `.csv`（防公式注入）导出，同步产出前 100 行快照与 SHA-256。
-
 - [ ] **实现归档查询中心与安全审计接口**
   - **完成人**：@wzq
   - **完成时间**：2027-01-18
@@ -28,6 +23,11 @@
 ---
 
 ## ✅ 已完成 (Done)
+
+- [x] **实现嵌入式 DuckDB 二次加工与导出**
+  - **完成人**：@wzq
+  - **完成时间**：2026-12-20
+  - **验收条件**：按 `docs/data-pipeline.md` 接入 `duckdb_jdbc:2.0.1.0` 单任务隔离临时库（内存上限 + Spill 溢出 + `finally` 强制清理 + 并发信号量限流）；实现 7 大 P0 算子（`FILTER`/`DEDUP`/`GROUP_AGG`/`SORT`/`MASK`〔含加盐 HMAC 后处理〕/`SELECT_REORDER`/`RENAME`）、预览与全量同源编译、敏感列血缘探测与豁免留痕、`SXSSFWorkbook` 流式 `.xlsx`（长编号强制文本）与 UTF-8 BOM `.csv`（防公式注入）导出，同步产出前 100 行快照与 SHA-256。
 
 - [x] **实现提数工单与导出任务池接口**
   - **完成人**：@wzq
