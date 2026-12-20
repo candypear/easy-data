@@ -231,10 +231,13 @@ function handleReset() {
               <label class="mb-1 block text-xs text-fg-muted">Logo 短标题（侧边栏 / 顶栏）</label>
               <NInput
                 v-model:value="brandingForm.logoText"
+                type="textarea"
+                :autosize="{ minRows: 1, maxRows: 2 }"
                 size="small"
                 maxlength="32"
-                placeholder="留空则自动使用系统名称"
+                placeholder="留空同系统名称；按回车可分主/副标题两行展示"
               />
+              <div class="mt-1 text-[11px] text-fg-muted">单行自动缩放字号；如需两行可按回车拆成“组织名 + 平台名”</div>
             </div>
             <div>
               <label class="mb-1 block text-xs text-fg-muted">登录页版权信息</label>

@@ -2,7 +2,7 @@
 import { computed, h } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NMenu, type MenuOption } from 'naive-ui'
-import { brandingState } from '@/config/branding'
+import { brandingState, getBrandTitleClass, parseBrandLines } from '@/config/branding'
 import { useAuthStore, type MenuNode } from '@/core/auth'
 import { useThemeStore } from '@/core/theme'
 import { useNotificationStore } from '@/core/notification'
@@ -28,6 +28,14 @@ const router = useRouter()
 const authStore = useAuthStore()
 const themeStore = useThemeStore()
 const notificationStore = useNotificationStore()
+
+const brandLines = computed(() => parseBrandLines(brandingState.logoText))
+const sidebarTitleClass = computed(() =>
+  brandLines.value.secondary
+    ? 'text-[13.5px] leading-tight whitespace-nowrap truncate'
+    : getBrandTitleClass(brandLines.value.primary, 'sidebar'),
+)
+const brandTooltip = computed(() => brandingState.logoText.replace(/\s*\n\s*/g, ' ').trim())
 
 const visibleMenus = computed(() =>
   authStore.menus.filter((m) => m.visible && m.status === 1),
@@ -130,8 +138,8 @@ function handleSelect(key: string) {
       v-if="!themeStore.state.sidebarCollapsed"
       class="flex w-[176px] flex-col"
     >
-      <div class="flex min-h-[56px] items-center px-4 py-2 border-b border-divider font-semibold text-sm leading-tight text-fg whitespace-normal break-words">
-        {{ currentDoubleSideParent?.title || brandingState.appName }}
+      <div class="flex min-h-[56px] items-center px-4 py-2 border-b border-divider font-semibold text-[13.5px] leading-tight text-fg [text-wrap:balance]">
+        {{ currentDoubleSideParent?.title || brandTooltip }}
       </div>
       <div class="flex-1 overflow-y-auto py-2">
         <NMenu
@@ -148,11 +156,13 @@ function handleSelect(key: string) {
   <aside
     v-else
     class="flex h-full shrink-0 flex-col border-r border-border bg-surface transition-all duration-200 select-none"
-    :style="{ width: themeStore.state.sidebarCollapsed ? '64px' : '224px' }"
+    :style="{ width: themeStore.state.sidebarCollapsed ? '64px' : '240px' }"
   >
     <div
       v-if="mode === 'side'"
-      class="flex min-h-[56px] shrink-0 items-center gap-2.5 px-4 py-2.5 cursor-pointer"
+      class="flex min-h-[56px] shrink-0 items-center gap-2 py-2.5 cursor-pointer"
+      :class="themeStore.state.sidebarCollapsed ? 'justify-center px-2' : 'px-3.5'"
+      :title="brandTooltip"
       @click="router.push('/dashboard')"
     >
       <div
@@ -167,12 +177,17 @@ function handleSelect(key: string) {
         />
         <AppIcon v-else name="Hexagon" :size="18" />
       </div>
-      <span
-        v-if="!themeStore.state.sidebarCollapsed"
-        class="min-w-0 flex-1 whitespace-normal break-words text-[16px] font-bold leading-tight tracking-tight text-fg"
-      >
-        {{ brandingState.logoText }}
-      </span>
+      <div v-if="!themeStore.state.sidebarCollapsed" class="min-w-0 flex-1">
+        <div class="font-bold tracking-tight text-fg" :class="sidebarTitleClass">
+          {{ brandLines.primary }}
+        </div>
+        <div
+          v-if="brandLines.secondary"
+          class="mt-0.5 truncate text-[11px] font-medium leading-tight tracking-wide text-fg-muted"
+        >
+          {{ brandLines.secondary }}
+        </div>
+      </div>
     </div>
     <div
       v-else

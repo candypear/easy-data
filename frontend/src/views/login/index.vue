@@ -97,7 +97,7 @@ async function handleLogin() {
             />
             <AppIcon v-else name="Hexagon" :size="20" />
           </div>
-          <span class="min-w-0 whitespace-normal break-words text-xl font-bold leading-tight tracking-tight">{{ brandingState.appName }}</span>
+          <span class="min-w-0 text-xl font-bold leading-tight tracking-tight [text-wrap:balance]">{{ brandingState.appName }}</span>
         </div>
 
         <div class="relative z-10 max-w-md space-y-6">

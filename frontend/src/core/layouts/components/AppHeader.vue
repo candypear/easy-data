@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useFullscreen } from '@vueuse/core'
 import { NDropdown, NMenu, type MenuOption } from 'naive-ui'
 import { appConfig } from '@/config/app.config'
-import { brandingState } from '@/config/branding'
+import { brandingState, getBrandTitleClass, parseBrandLines } from '@/config/branding'
 import { useAuthStore, type MenuNode } from '@/core/auth'
 import { useThemeStore } from '@/core/theme'
 import { toggleLocale, currentLocale } from '@/core/i18n'
@@ -33,6 +33,13 @@ const searchPalette = useSearchPalette()
 const { isFullscreen: isBrowserFullscreen, toggle: toggleBrowserFullscreen } = useFullscreen()
 
 const showTabsBar = computed(() => appConfig.enableTabs && themeStore.state.showTabs)
+const brandLines = computed(() => parseBrandLines(brandingState.logoText))
+const headerTitleClass = computed(() =>
+  brandLines.value.secondary
+    ? 'text-[14px] leading-tight whitespace-nowrap truncate'
+    : getBrandTitleClass(brandLines.value.primary, 'header'),
+)
+const brandTooltip = computed(() => brandingState.logoText.replace(/\s*\n\s*/g, ' ').trim())
 
 const visibleTopMenus = computed(() =>
   authStore.menus.filter((m) => m.visible && m.status === 1),
@@ -134,7 +141,8 @@ async function handleUserMenuSelect(key: string) {
     <div class="flex min-w-0 flex-1 items-center gap-3">
       <div
         v-if="themeStore.state.layout === 'top' || themeStore.state.layout === 'mixed'"
-        class="flex shrink-0 max-w-[240px] items-center gap-2 mr-2 py-1.5 cursor-pointer"
+        class="flex shrink-0 max-w-[380px] items-center gap-2 mr-2 py-1.5 cursor-pointer"
+        :title="brandTooltip"
         @click="router.push('/dashboard')"
       >
         <div
@@ -149,7 +157,17 @@ async function handleUserMenuSelect(key: string) {
           />
           <AppIcon v-else name="Hexagon" :size="18" />
         </div>
-        <span class="min-w-0 whitespace-normal break-words text-[15px] font-bold leading-tight text-fg">{{ brandingState.logoText }}</span>
+        <div class="min-w-0">
+          <div class="font-bold tracking-tight text-fg" :class="headerTitleClass">
+            {{ brandLines.primary }}
+          </div>
+          <div
+            v-if="brandLines.secondary"
+            class="mt-0.5 truncate text-[11px] font-medium leading-tight tracking-wide text-fg-muted"
+          >
+            {{ brandLines.secondary }}
+          </div>
+        </div>
       </div>
 
       <button

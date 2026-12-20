@@ -157,7 +157,7 @@ const alertLogs = [
               />
               <AppIcon v-else name="Hexagon" :size="20" />
             </div>
-            <h1 class="min-w-0 whitespace-normal break-words text-xl font-bold leading-tight tracking-wide">{{ brandingState.appName }} 实时业务监控中心</h1>
+            <h1 class="min-w-0 text-xl font-bold leading-tight tracking-wide [text-wrap:balance]">{{ brandingState.appName }} 实时业务监控中心</h1>
             <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-400">
               <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
               实时运行中
