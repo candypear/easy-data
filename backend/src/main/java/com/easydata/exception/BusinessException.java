@@ -39,6 +39,14 @@ public class BusinessException extends RuntimeException {
         this.code = resultCode.getCode();
     }
 
+    /**
+     * 使用预定义状态码并自定义提示语
+     */
+    public BusinessException(ResultCode resultCode, String message) {
+        super(message);
+        this.code = resultCode.getCode();
+    }
+
     public Integer getCode() {
         return code;
     }

@@ -10,11 +10,6 @@
 
 ## 📋 待办 (To Do)
 
-- [ ] **开发自研节点树审批流引擎后端**
-  - **完成人**：@wzq
-  - **完成时间**：2027-01-09
-  - **验收条件**：按 `docs/workflow-engine.md` 实现流程定义 4 步草稿保存、静态合法性校验、不可变版本快照发布、发起人自选 `preview-nodes`（显式传 `definitionId`，无自动匹配）、`findNextNode` 推进、会签/或签/依次、转交/撤回/驳回、**退回任意历史已通过节点**（`round_no + 1`、`REPLAY_PATH`/`RETURN_TO_CURRENT`）以及自由编排 `EXPORT` 节点（含 `ON_NODE_COMPLETE`/`ON_FLOW_END` 与乐观锁抢占认领）；通过核心流转单测。
-
 - [ ] **实现提数工单与导出任务池接口**
   - **完成人**：@wzq
   - **完成时间**：2027-01-11
@@ -38,6 +33,11 @@
 ---
 
 ## ✅ 已完成 (Done)
+
+- [x] **开发自研节点树审批流引擎后端**
+  - **完成人**：@wzq
+  - **完成时间**：2026-12-20
+  - **验收条件**：按 `docs/workflow-engine.md` 实现流程定义 4 步草稿保存、静态合法性校验、不可变版本快照发布、发起人自选 `preview-nodes`（显式传 `definitionId`，无自动匹配）、`findNextNode` 推进、会签/或签/依次、转交/撤回/驳回、**退回任意历史已通过节点**（`round_no + 1`、`REPLAY_PATH`/`RETURN_TO_CURRENT`）以及自由编排 `EXPORT` 节点（含 `ON_NODE_COMPLETE`/`ON_FLOW_END` 与乐观锁抢占认领）；通过核心流转单测。
 
 - [x] **实现 SQL 只读安全网关与工作台接口**
   - **完成人**：@wzq
