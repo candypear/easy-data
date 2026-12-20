@@ -40,7 +40,13 @@ export default defineConfig(({ mode }) => {
             if (id.includes('@tiptap') || id.includes('prosemirror')) {
               return 'chunk-tiptap'
             }
-            if (id.includes('md-editor-v3') || id.includes('@codemirror') || id.includes('@lezer')) {
+            if (id.includes('@codemirror/lang-sql') || id.includes('sql-formatter')) {
+              return 'chunk-sql-editor'
+            }
+            if (id.includes('@codemirror') || id.includes('@lezer')) {
+              return 'chunk-codemirror-core'
+            }
+            if (id.includes('md-editor-v3')) {
               return 'chunk-md-editor'
             }
             if (id.includes('echarts') || id.includes('zrender')) {

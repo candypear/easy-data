@@ -55,7 +55,7 @@ const trendOption = computed<EChartsOption>(() => {
     },
     series: [
       {
-        name: metricMode.value === 'visits' ? '访问量' : '订单量',
+        name: metricMode.value === 'visits' ? 'SQL 执行次数' : '提数工单数',
         type: 'line',
         smooth: true,
         symbolSize: 6,
@@ -101,12 +101,12 @@ const channelOption = computed<EChartsOption>(() => {
 })
 
 const quickEntries = [
-  { title: '新增用户', icon: 'UserPlus', path: '/system/user', tone: 'bg-primary-soft text-primary' },
-  { title: '发布文章', icon: 'FilePenLine', path: '/content/article', tone: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' },
-  { title: '消息中心', icon: 'Bell', path: '/message', tone: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
-  { title: '角色权限', icon: 'ShieldCheck', path: '/system/role', tone: 'bg-rose-500/10 text-rose-600 dark:text-rose-400' },
-  { title: '字典配置', icon: 'BookOpen', path: '/system/dict', tone: 'bg-amber-500/12 text-amber-600 dark:text-amber-400' },
-  { title: '进入大屏', icon: 'MonitorDot', path: '/screen/monitor', tone: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
+  { title: '发起提数申请', icon: 'FilePlus2', path: '/request/my', tone: 'bg-primary-soft text-primary' },
+  { title: '审批待办', icon: 'ClipboardCheck', path: '/request/todo', tone: 'bg-amber-500/12 text-amber-600 dark:text-amber-400' },
+  { title: '导出任务池', icon: 'Inbox', path: '/export/tasks', tone: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' },
+  { title: 'SQL 工作台', icon: 'Terminal', path: '/export/workbench', tone: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
+  { title: '归档查询记录', icon: 'Archive', path: '/archive/records', tone: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
+  { title: '审批流配置', icon: 'GitBranch', path: '/workflow/definitions', tone: 'bg-rose-500/10 text-rose-600 dark:text-rose-400' },
 ]
 
 const todoToneClass: Record<string, string> = {
@@ -174,7 +174,7 @@ const todoToneClass: Record<string, string> = {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="lg:col-span-8 rounded-xl border border-border bg-surface p-5">
           <div class="mb-3 flex items-center justify-between gap-2">
-            <h3 class="text-sm font-semibold text-fg">业务趋势概览</h3>
+            <h3 class="text-sm font-semibold text-fg">数据中心业务趋势</h3>
             <div class="inline-flex rounded-lg border border-border bg-surface-subtle p-0.5 text-xs">
               <button
                 type="button"
@@ -182,7 +182,7 @@ const todoToneClass: Record<string, string> = {
                 :class="metricMode === 'visits' ? 'bg-surface text-primary shadow-sm font-medium' : 'text-fg-muted'"
                 @click="metricMode = 'visits'"
               >
-                访问量
+                SQL 执行次数
               </button>
               <button
                 type="button"
@@ -190,7 +190,7 @@ const todoToneClass: Record<string, string> = {
                 :class="metricMode === 'orders' ? 'bg-surface text-primary shadow-sm font-medium' : 'text-fg-muted'"
                 @click="metricMode = 'orders'"
               >
-                订单量
+                提数工单数
               </button>
             </div>
           </div>
@@ -198,7 +198,7 @@ const todoToneClass: Record<string, string> = {
         </div>
 
         <div class="lg:col-span-4 rounded-xl border border-border bg-surface p-5 flex flex-col justify-between">
-          <h3 class="text-sm font-semibold text-fg">业务渠道分布</h3>
+          <h3 class="text-sm font-semibold text-fg">科室提数分布</h3>
           <ProChart :option="channelOption" :loading="loading" height="200px" />
           <div class="grid grid-cols-2 gap-2 pt-2 text-xs">
             <div
@@ -206,14 +206,14 @@ const todoToneClass: Record<string, string> = {
               :key="c.name"
               class="flex items-center justify-between rounded-lg bg-surface-subtle px-2.5 py-1.5"
             >
-              <span class="flex items-center gap-1.5 text-fg-muted">
+              <span class="flex items-center gap-1.5 text-fg-muted truncate">
                 <span
-                  class="h-2 w-2 rounded-full"
+                  class="h-2 w-2 shrink-0 rounded-full"
                   :style="{ backgroundColor: themeStore.chartTheme.palette[idx % 4] }"
                 />
                 {{ c.name }}
               </span>
-              <span class="font-medium text-fg tabular-nums">{{ c.value }}%</span>
+              <span class="font-medium text-fg tabular-nums">{{ c.value }}</span>
             </div>
           </div>
         </div>

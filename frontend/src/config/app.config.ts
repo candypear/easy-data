@@ -37,7 +37,7 @@ export const appConfig: AppConfig = {
     dict: false,
     message: false,
     article: true,
-    dashboard: true,
+    dashboard: false,
     screen: true,
   },
   enableGlobalDataSearch: true,

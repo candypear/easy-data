@@ -14,6 +14,46 @@ export function setupBusinessCommands(router: Router): void {
   registered = true
 
   registerCommand({
+    id: 'biz:request:create',
+    title: '发起提数申请',
+    keywords: ['fqsq', 'request', 'data'],
+    icon: 'FilePlus2',
+    badge: '快捷动作',
+    permission: 'request:apply:add',
+    handler: () => router.push({ path: '/request/my', query: { action: 'create' } }),
+  })
+
+  registerCommand({
+    id: 'biz:workbench:open',
+    title: '打开 SQL 工作台',
+    keywords: ['sql', 'workbench', 'query'],
+    icon: 'Terminal',
+    badge: '快捷动作',
+    permission: 'workbench:sql:access',
+    handler: () => router.push('/export/workbench'),
+  })
+
+  registerCommand({
+    id: 'biz:export:tasks',
+    title: '查看导出任务池',
+    keywords: ['dc', 'export', 'pool'],
+    icon: 'Inbox',
+    badge: '快捷动作',
+    permission: 'export:task:list',
+    handler: () => router.push('/export/tasks'),
+  })
+
+  registerCommand({
+    id: 'biz:workflow:defs',
+    title: '管理审批流定义',
+    keywords: ['spl', 'workflow', 'designer'],
+    icon: 'GitBranch',
+    badge: '快捷动作',
+    permission: 'workflow:def:list',
+    handler: () => router.push('/workflow/definitions'),
+  })
+
+  registerCommand({
     id: 'biz:user:create',
     title: '快速新增用户',
     keywords: ['xzyh', 'xinzenghonghu', 'new user'],
