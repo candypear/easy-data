@@ -234,7 +234,7 @@ public class WorkflowController {
      * 查询可退回目标列表
      */
     @GetMapping("/tasks/{taskId}/return-targets")
-    @PreAuthorize("@perm.has('workflow:task:return')")
+    @PreAuthorize("@perm.has('workflow:task:return') or @perm.has('export:task:deliver')")
     public Result<List<WfReturnTargetVO>> returnTargets(@PathVariable Long taskId) {
         return Result.success(workflowEngineService.listReturnTargets(taskId));
     }
