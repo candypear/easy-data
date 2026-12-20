@@ -39,7 +39,13 @@ const filterForm = reactive({
 async function loadDepts() {
   loading.value = true
   try {
-    depts.value = await deptApi.listAll()
+    const raw = await deptApi.listAll()
+    depts.value = raw.map((d) => ({
+      ...d,
+      id: String(d.id),
+      parentId: d.parentId == null || d.parentId === '' ? null : String(d.parentId),
+      leaderName: d.leaderName ?? '',
+    }))
     expandedRowKeys.value = depts.value.map((d) => d.id)
   } finally {
     loading.value = false
@@ -80,7 +86,7 @@ const filteredTree = computed<DeptItem[]>(() => {
     for (const n of nodes) {
       const children = n.children ? walk(n.children) : []
       const matchName = !nameKw || n.name.toLowerCase().includes(nameKw)
-      const matchLeader = !leaderKw || n.leaderName.toLowerCase().includes(leaderKw)
+      const matchLeader = !leaderKw || (n.leaderName || '').toLowerCase().includes(leaderKw)
       const matchStatus = filterForm.status === null || n.status === filterForm.status
       if ((matchName && matchLeader && matchStatus) || children.length > 0) {
         out.push({ ...n, children: children.length ? children : undefined })

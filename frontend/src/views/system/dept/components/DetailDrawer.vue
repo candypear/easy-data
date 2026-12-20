@@ -28,7 +28,7 @@ const emit = defineEmits<{
       <NDescriptionsItem label="科室编码">
         <span class="font-mono text-xs">{{ record.code }}</span>
       </NDescriptionsItem>
-      <NDescriptionsItem label="负责人">{{ record.leaderName }}</NDescriptionsItem>
+      <NDescriptionsItem label="负责人">{{ record.leaderName || '待指定' }}</NDescriptionsItem>
       <NDescriptionsItem label="联系电话">
         <span class="tabular-nums">{{ record.phone || '-' }}</span>
       </NDescriptionsItem>

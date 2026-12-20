@@ -4,7 +4,7 @@ export interface DeptItem {
   name: string
   code: string
   leaderId?: string | number | null
-  leaderName: string
+  leaderName: string | null
   phone: string
   sort: number
   status: number
@@ -22,7 +22,7 @@ export interface DeptForm {
   name: string
   code: string
   leaderId?: string | number | null
-  leaderName: string
+  leaderName: string | null
   phone: string
   sort: number
   status: number
