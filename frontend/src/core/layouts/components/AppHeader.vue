@@ -129,16 +129,16 @@ async function handleUserMenuSelect(key: string) {
 </script>
 
 <template>
-  <header class="flex h-[56px] shrink-0 items-center justify-between gap-4 border-b border-border bg-surface px-4 select-none">
+  <header class="flex min-h-[56px] shrink-0 items-center justify-between gap-4 border-b border-border bg-surface px-4 select-none">
     <!-- 左侧：Logo(上下/混合模式) + 折叠按钮 + 面包屑 / 顶栏菜单 -->
     <div class="flex min-w-0 flex-1 items-center gap-3">
       <div
         v-if="themeStore.state.layout === 'top' || themeStore.state.layout === 'mixed'"
-        class="flex shrink-0 items-center gap-2 mr-2 cursor-pointer"
+        class="flex shrink-0 max-w-[240px] items-center gap-2 mr-2 py-1.5 cursor-pointer"
         @click="router.push('/dashboard')"
       >
         <div
-          class="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg"
+          class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg"
           :class="brandingState.logoUrl ? 'bg-transparent' : 'bg-primary text-white'"
         >
           <img
@@ -149,7 +149,7 @@ async function handleUserMenuSelect(key: string) {
           />
           <AppIcon v-else name="Hexagon" :size="18" />
         </div>
-        <span class="text-base font-bold text-fg">{{ brandingState.logoText }}</span>
+        <span class="min-w-0 whitespace-normal break-words text-[15px] font-bold leading-tight text-fg">{{ brandingState.logoText }}</span>
       </div>
 
       <button

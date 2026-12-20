@@ -130,7 +130,7 @@ function handleSelect(key: string) {
       v-if="!themeStore.state.sidebarCollapsed"
       class="flex w-[176px] flex-col"
     >
-      <div class="flex h-[56px] items-center px-4 border-b border-divider font-semibold text-sm text-fg">
+      <div class="flex min-h-[56px] items-center px-4 py-2 border-b border-divider font-semibold text-sm leading-tight text-fg whitespace-normal break-words">
         {{ currentDoubleSideParent?.title || brandingState.appName }}
       </div>
       <div class="flex-1 overflow-y-auto py-2">
@@ -152,7 +152,7 @@ function handleSelect(key: string) {
   >
     <div
       v-if="mode === 'side'"
-      class="flex h-[56px] shrink-0 items-center gap-2.5 px-4 cursor-pointer"
+      class="flex min-h-[56px] shrink-0 items-center gap-2.5 px-4 py-2.5 cursor-pointer"
       @click="router.push('/dashboard')"
     >
       <div
@@ -169,7 +169,7 @@ function handleSelect(key: string) {
       </div>
       <span
         v-if="!themeStore.state.sidebarCollapsed"
-        class="truncate text-[17px] font-bold tracking-tight text-fg"
+        class="min-w-0 flex-1 whitespace-normal break-words text-[16px] font-bold leading-tight tracking-tight text-fg"
       >
         {{ brandingState.logoText }}
       </span>

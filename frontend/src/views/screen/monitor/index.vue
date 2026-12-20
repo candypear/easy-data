@@ -143,10 +143,10 @@ const alertLogs = [
     <ScaleScreen :width="1920" :height="1080">
       <div class="flex h-full w-full flex-col gap-5 bg-canvas p-6 text-fg">
         <!-- 顶部监控栏 -->
-        <header class="flex h-16 shrink-0 items-center justify-between rounded-xl border border-border bg-surface px-6">
-          <div class="flex items-center gap-3.5">
+        <header class="flex min-h-16 shrink-0 items-center justify-between gap-4 rounded-xl border border-border bg-surface px-6 py-2">
+          <div class="flex min-w-0 items-center gap-3.5">
             <div
-              class="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg"
+              class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg"
               :class="brandingState.logoUrl ? 'bg-transparent' : 'bg-primary text-white'"
             >
               <img
@@ -157,8 +157,8 @@ const alertLogs = [
               />
               <AppIcon v-else name="Hexagon" :size="20" />
             </div>
-            <h1 class="text-xl font-bold tracking-wide">{{ brandingState.appName }} 实时业务监控中心</h1>
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-400">
+            <h1 class="min-w-0 whitespace-normal break-words text-xl font-bold leading-tight tracking-wide">{{ brandingState.appName }} 实时业务监控中心</h1>
+            <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-400">
               <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
               实时运行中
             </span>

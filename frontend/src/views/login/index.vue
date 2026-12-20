@@ -86,7 +86,7 @@ async function handleLogin() {
         />
         <div class="relative z-10 flex items-center gap-3">
           <div
-            class="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl"
+            class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl"
             :class="brandingState.logoUrl ? 'bg-transparent' : 'bg-primary text-white shadow'"
           >
             <img
@@ -97,7 +97,7 @@ async function handleLogin() {
             />
             <AppIcon v-else name="Hexagon" :size="20" />
           </div>
-          <span class="text-xl font-bold tracking-tight">{{ brandingState.appName }}</span>
+          <span class="min-w-0 whitespace-normal break-words text-xl font-bold leading-tight tracking-tight">{{ brandingState.appName }}</span>
         </div>
 
         <div class="relative z-10 max-w-md space-y-6">
