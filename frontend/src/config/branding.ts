@@ -48,14 +48,14 @@ export function parseBrandLines(text: string): { primary: string; secondary: str
 export function getBrandTitleClass(text: string, variant: 'sidebar' | 'header' = 'sidebar'): string {
   const units = estimateTextUnits(text)
   if (variant === 'header') {
-    if (units <= 14) return 'text-[16px] leading-none whitespace-nowrap'
-    if (units <= 26) return 'text-[15px] leading-tight whitespace-nowrap'
-    return 'text-[13px] leading-[1.3] [text-wrap:balance] line-clamp-2'
+    if (units <= 14) return 'text-[17px] leading-none whitespace-nowrap'
+    if (units <= 26) return 'text-[16px] leading-tight whitespace-nowrap'
+    return 'text-[14px] leading-[1.3] [text-wrap:balance] line-clamp-2'
   }
-  if (units <= 12) return 'text-[17px] leading-none whitespace-nowrap'
-  if (units <= 18) return 'text-[15px] leading-tight whitespace-nowrap'
-  if (units <= 25) return 'text-[13.5px] leading-tight whitespace-nowrap'
-  return 'text-[12.5px] leading-[1.35] [text-wrap:balance] line-clamp-2'
+  if (units <= 14) return 'text-[18px] leading-none whitespace-nowrap'
+  if (units <= 20) return 'text-[16.5px] leading-tight whitespace-nowrap'
+  if (units <= 25) return 'text-[15.5px] leading-tight whitespace-nowrap'
+  return 'text-[14px] leading-[1.35] [text-wrap:balance] line-clamp-2'
 }
 
 /**

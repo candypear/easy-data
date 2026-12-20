@@ -36,7 +36,7 @@ const showTabsBar = computed(() => appConfig.enableTabs && themeStore.state.show
 const brandLines = computed(() => parseBrandLines(brandingState.logoText))
 const headerTitleClass = computed(() =>
   brandLines.value.secondary
-    ? 'text-[14px] leading-tight whitespace-nowrap truncate'
+    ? 'text-[15.5px] leading-tight whitespace-nowrap truncate'
     : getBrandTitleClass(brandLines.value.primary, 'header'),
 )
 const brandTooltip = computed(() => brandingState.logoText.replace(/\s*\n\s*/g, ' ').trim())
@@ -141,7 +141,7 @@ async function handleUserMenuSelect(key: string) {
     <div class="flex min-w-0 flex-1 items-center gap-3">
       <div
         v-if="themeStore.state.layout === 'top' || themeStore.state.layout === 'mixed'"
-        class="flex shrink-0 max-w-[380px] items-center gap-2 mr-2 py-1.5 cursor-pointer"
+        class="flex shrink-0 max-w-[420px] items-center gap-2 mr-2 py-1.5 cursor-pointer"
         :title="brandTooltip"
         @click="router.push('/dashboard')"
       >
@@ -163,7 +163,7 @@ async function handleUserMenuSelect(key: string) {
           </div>
           <div
             v-if="brandLines.secondary"
-            class="mt-0.5 truncate text-[11px] font-medium leading-tight tracking-wide text-fg-muted"
+            class="mt-0.5 truncate text-[12px] font-medium leading-tight tracking-wide text-fg-muted"
           >
             {{ brandLines.secondary }}
           </div>

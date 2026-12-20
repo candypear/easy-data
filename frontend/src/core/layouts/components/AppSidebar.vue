@@ -32,7 +32,7 @@ const notificationStore = useNotificationStore()
 const brandLines = computed(() => parseBrandLines(brandingState.logoText))
 const sidebarTitleClass = computed(() =>
   brandLines.value.secondary
-    ? 'text-[13.5px] leading-tight whitespace-nowrap truncate'
+    ? 'text-[15px] leading-tight whitespace-nowrap truncate'
     : getBrandTitleClass(brandLines.value.primary, 'sidebar'),
 )
 const brandTooltip = computed(() => brandingState.logoText.replace(/\s*\n\s*/g, ' ').trim())
@@ -138,7 +138,7 @@ function handleSelect(key: string) {
       v-if="!themeStore.state.sidebarCollapsed"
       class="flex w-[176px] flex-col"
     >
-      <div class="flex min-h-[56px] items-center px-4 py-2 border-b border-divider font-semibold text-[13.5px] leading-tight text-fg [text-wrap:balance]">
+      <div class="flex min-h-[56px] items-center px-4 py-2 border-b border-divider font-semibold text-[15px] leading-tight text-fg [text-wrap:balance]">
         {{ currentDoubleSideParent?.title || brandTooltip }}
       </div>
       <div class="flex-1 overflow-y-auto py-2">
@@ -156,12 +156,12 @@ function handleSelect(key: string) {
   <aside
     v-else
     class="flex h-full shrink-0 flex-col border-r border-border bg-surface transition-all duration-200 select-none"
-    :style="{ width: themeStore.state.sidebarCollapsed ? '64px' : '240px' }"
+    :style="{ width: themeStore.state.sidebarCollapsed ? '64px' : '256px' }"
   >
     <div
       v-if="mode === 'side'"
       class="flex min-h-[56px] shrink-0 items-center gap-2 py-2.5 cursor-pointer"
-      :class="themeStore.state.sidebarCollapsed ? 'justify-center px-2' : 'px-3.5'"
+      :class="themeStore.state.sidebarCollapsed ? 'justify-center px-2' : 'px-3'"
       :title="brandTooltip"
       @click="router.push('/dashboard')"
     >
@@ -183,7 +183,7 @@ function handleSelect(key: string) {
         </div>
         <div
           v-if="brandLines.secondary"
-          class="mt-0.5 truncate text-[11px] font-medium leading-tight tracking-wide text-fg-muted"
+          class="mt-0.5 truncate text-[12px] font-medium leading-tight tracking-wide text-fg-muted"
         >
           {{ brandLines.secondary }}
         </div>
