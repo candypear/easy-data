@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { h, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, h, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import {
-  NAlert,
   NButton,
   NDatePicker,
   NDescriptions,
   NDescriptionsItem,
   NDivider,
+  NEmpty,
   NForm,
   NFormItem,
   NInput,
@@ -31,12 +31,21 @@ import FlowTimeline from '@/views/workflow/definitions/components/FlowTimeline.v
 
 defineOptions({ name: 'RequestMy' })
 
+interface ExtraFormFieldDef {
+  key: string
+  label: string
+  type: string
+  required?: boolean
+}
+
 const route = useRoute()
+const router = useRouter()
 const tableRef = ref<InstanceType<typeof ProTable> | null>(null)
 const statusTab = ref('ALL')
 
 const availableFlows = ref<WfDefinitionItem[]>([])
 const availableDatasources = ref<DatasourceItem[]>([])
+const optionsLoading = ref(false)
 
 const editShow = ref(false)
 const submitting = ref(false)
@@ -56,6 +65,40 @@ const form = ref({
   exportFormat: 'XLSX' as 'XLSX' | 'CSV',
 })
 
+const extraFormValues = ref<Record<string, string | null>>({})
+
+const selectedFlow = computed<WfDefinitionItem | null>(
+  () => availableFlows.value.find((wf) => wf.id === form.value.definitionId) || null,
+)
+
+const extraFormFields = computed<ExtraFormFieldDef[]>(() => {
+  const raw = selectedFlow.value?.formJson
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(
+      (f): f is ExtraFormFieldDef => Boolean(f && typeof f.key === 'string' && f.key.trim()),
+    )
+  } catch {
+    return []
+  }
+})
+
+const detailExtraEntries = computed<Array<[string, string]>>(() => {
+  const raw = detail.value?.extraFormJson
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>
+    if (!parsed || typeof parsed !== 'object') return []
+    return Object.entries(parsed)
+      .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '')
+      .map(([k, v]) => [k, String(v)])
+  } catch {
+    return []
+  }
+})
+
 const previewNodes = ref<WfPreviewNode[]>([])
 const previewLoading = ref(false)
 const selectedAssignees = ref<Record<string, number[]>>({})
@@ -72,7 +115,8 @@ async function fetchList(params: Record<string, unknown>) {
   return dataRequestApi.list({ ...params, statusTab: statusTab.value })
 }
 
-onMounted(async () => {
+async function loadOptions() {
+  optionsLoading.value = true
   try {
     const [flows, dss] = await Promise.all([
       workflowApi.availableDefinitions(),
@@ -81,10 +125,17 @@ onMounted(async () => {
     availableFlows.value = flows || []
     availableDatasources.value = dss || []
   } catch {
-    // ignore
+    availableFlows.value = []
+    availableDatasources.value = []
+  } finally {
+    optionsLoading.value = false
   }
+}
+
+onMounted(async () => {
+  await loadOptions()
   if (route.query.action === 'create' && hasPermission('request:apply:add')) {
-    openCreate()
+    await openCreate()
   }
 })
 
@@ -98,6 +149,7 @@ async function refreshPreviewNodes() {
     const nodes = await workflowApi.previewNodes({
       definitionId: form.value.definitionId,
       formValues: {
+        ...extraFormValues.value,
         purposeType: form.value.purposeType,
         datasourceId: form.value.datasourceId,
         sensitiveLevel: form.value.sensitiveLevel,
@@ -132,10 +184,37 @@ watch(
   },
 )
 
-function openCreate() {
+watch(
+  () => form.value.definitionId,
+  () => {
+    if (!editShow.value || editingId.value) return
+    extraFormValues.value = {}
+  },
+)
+
+function parseExtraValues(raw?: string): Record<string, string | null> {
+  if (!raw) return {}
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>
+    if (!parsed || typeof parsed !== 'object') return {}
+    const out: Record<string, string | null> = {}
+    for (const [k, v] of Object.entries(parsed)) {
+      out[k] = v === null || v === undefined ? null : String(v)
+    }
+    return out
+  } catch {
+    return {}
+  }
+}
+
+async function openCreate() {
   editingId.value = null
   submitImmediately.value = true
   selectedAssignees.value = {}
+  extraFormValues.value = {}
+  previewNodes.value = []
+  editShow.value = true
+  await loadOptions()
   form.value = {
     definitionId: availableFlows.value[0]?.id || null,
     title: '',
@@ -147,14 +226,16 @@ function openCreate() {
     sensitiveLevel: 'MASKED',
     exportFormat: 'XLSX',
   }
-  editShow.value = true
   if (form.value.definitionId) void refreshPreviewNodes()
 }
 
-function openEdit(row: DataRequestItem) {
+async function openEdit(row: DataRequestItem) {
   editingId.value = row.id
   submitImmediately.value = false
   selectedAssignees.value = {}
+  extraFormValues.value = parseExtraValues(row.extraFormJson)
+  editShow.value = true
+  await loadOptions()
   form.value = {
     definitionId: row.definitionId,
     title: row.title,
@@ -166,8 +247,12 @@ function openEdit(row: DataRequestItem) {
     sensitiveLevel: row.sensitiveLevel,
     exportFormat: row.exportFormat,
   }
-  editShow.value = true
   void refreshPreviewNodes()
+}
+
+function goWorkflowDefinitions() {
+  editShow.value = false
+  void router.push('/workflow/definitions')
 }
 
 async function openDetail(row: DataRequestItem) {
@@ -196,7 +281,15 @@ async function handleSave(doSubmit: boolean) {
     discrete.message.warning('请填写工单标题与需求字段口径说明')
     return
   }
-  if (doSubmit && !validateSelfSelect()) return
+  if (doSubmit) {
+    for (const field of extraFormFields.value) {
+      if (field.required && !String(extraFormValues.value[field.key] ?? '').trim()) {
+        discrete.message.warning(`请填写扩展字段【${field.label || field.key}】`)
+        return
+      }
+    }
+    if (!validateSelfSelect()) return
+  }
 
   submitting.value = true
   try {
@@ -211,6 +304,7 @@ async function handleSave(doSubmit: boolean) {
       fieldDesc: form.value.fieldDesc.trim(),
       sensitiveLevel: form.value.sensitiveLevel,
       exportFormat: form.value.exportFormat,
+      extraForm: extraFormFields.value.length > 0 ? extraFormValues.value : undefined,
       selectedAssignees: selectedAssignees.value,
       submit: doSubmit,
     }
@@ -367,6 +461,7 @@ const columns: DataTableColumns<DataRequestItem> = [
       :title="editingId ? '编辑提数申请' : '发起数据查询申请'"
       :width="740"
       :loading="submitting"
+      :hide-footer="!form.definitionId || availableFlows.length === 0"
       :submit-text="submitImmediately ? '提交审批' : '保存草稿'"
       @submit="handleSave(submitImmediately)"
     >
@@ -374,9 +469,31 @@ const columns: DataTableColumns<DataRequestItem> = [
         <!-- 1. 发起人自行选择有权限的已发布流程卡片 -->
         <div>
           <div class="mb-2 text-xs font-semibold text-fg">1. 选择审批流程（仅展示您有权限发起的已发布流程）</div>
-          <NAlert v-if="availableFlows.length === 0" type="warning" size="small">
-            当前暂无可发起的已发布审批流，请联系管理员在「审批流配置」中发布流程。
-          </NAlert>
+          <div v-if="optionsLoading" class="py-8 text-center text-xs text-fg-muted">
+            正在加载可用审批流...
+          </div>
+          <div
+            v-else-if="availableFlows.length === 0"
+            class="rounded-xl border border-border bg-surface-subtle/50 px-6 py-10 text-center"
+          >
+            <NEmpty description="当前暂无可发起的已发布审批流，无法填写申请单">
+              <template #extra>
+                <div class="space-y-3">
+                  <div class="text-xs text-fg-muted">
+                    请先由管理员在「审批流配置」中创建并发布流程，再返回发起提数申请。
+                  </div>
+                  <NButton
+                    v-if="hasPermission('workflow:def:list')"
+                    type="primary"
+                    size="small"
+                    @click="goWorkflowDefinitions"
+                  >
+                    去审批流配置
+                  </NButton>
+                </div>
+              </template>
+            </NEmpty>
+          </div>
           <div v-else class="grid grid-cols-2 gap-2.5">
             <button
               v-for="wf in availableFlows"
@@ -401,120 +518,161 @@ const columns: DataTableColumns<DataRequestItem> = [
           </div>
         </div>
 
-        <NDivider class="!my-2" />
+        <template v-if="form.definitionId && availableFlows.length > 0">
+          <NDivider class="!my-2" />
 
-        <!-- 2. 申请表单 -->
-        <NForm label-placement="top" size="small">
-          <NFormItem label="工单标题" required>
-            <NInput v-model:value="form.title" placeholder="如：2026年Q1心内科住院患者费用与诊断统计" />
-          </NFormItem>
-          <div class="grid grid-cols-3 gap-3">
-            <NFormItem label="用途分类" required>
-              <DictSelect v-model:value="form.purposeType" code="req_purpose_type" />
+          <!-- 2. 申请表单 -->
+          <NForm label-placement="top" size="small">
+            <NFormItem label="工单标题" required>
+              <NInput v-model:value="form.title" placeholder="如：2026年Q1心内科住院患者费用与诊断统计" />
             </NFormItem>
-            <NFormItem label="敏感数据级别" required>
-              <DictSelect v-model:value="form.sensitiveLevel" code="req_sensitive_level" />
+            <div class="grid grid-cols-3 gap-3">
+              <NFormItem label="用途分类" required>
+                <DictSelect v-model:value="form.purposeType" code="req_purpose_type" />
+              </NFormItem>
+              <NFormItem label="敏感数据级别" required>
+                <DictSelect v-model:value="form.sensitiveLevel" code="req_sensitive_level" />
+              </NFormItem>
+              <NFormItem label="期望导出格式">
+                <NSelect
+                  v-model:value="form.exportFormat"
+                  :options="[
+                    { label: 'Excel (.xlsx)', value: 'XLSX' },
+                    { label: 'CSV (.csv)', value: 'CSV' },
+                  ]"
+                />
+              </NFormItem>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <NFormItem label="目标数据源（可选）">
+                <NSelect
+                  v-model:value="form.datasourceId"
+                  clearable
+                  filterable
+                  placeholder="不指定则由信息科导出时确定"
+                  :options="availableDatasources.map((d) => ({ label: `${d.name} (${d.dbType})`, value: d.id }))"
+                />
+              </NFormItem>
+              <NFormItem label="数据时间区间" required>
+                <NDatePicker
+                  v-model:formatted-value="form.dateRange"
+                  type="daterange"
+                  value-format="yyyy-MM-dd"
+                  class="w-full"
+                />
+              </NFormItem>
+            </div>
+            <NFormItem label="涉及数据对象/表范围说明">
+              <NInput v-model:value="form.objectDesc" placeholder="如：住院就诊记录、收费明细、出院诊断" />
             </NFormItem>
-            <NFormItem label="期望导出格式">
-              <NSelect
-                v-model:value="form.exportFormat"
-                :options="[
-                  { label: 'Excel (.xlsx)', value: 'XLSX' },
-                  { label: 'CSV (.csv)', value: 'CSV' },
-                ]"
+            <NFormItem label="需求字段与统计口径说明" required>
+              <NInput
+                v-model:value="form.fieldDesc"
+                type="textarea"
+                :rows="3"
+                placeholder="请明确所需字段清单、筛选口径、去重规则及脱敏要求..."
               />
             </NFormItem>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <NFormItem label="目标数据源（可选）">
-              <NSelect
-                v-model:value="form.datasourceId"
-                clearable
-                filterable
-                placeholder="不指定则由信息科导出时确定"
-                :options="availableDatasources.map((d) => ({ label: `${d.name} (${d.dbType})`, value: d.id }))"
-              />
-            </NFormItem>
-            <NFormItem label="数据时间区间" required>
-              <NDatePicker
-                v-model:formatted-value="form.dateRange"
-                type="daterange"
-                value-format="yyyy-MM-dd"
-                class="w-full"
-              />
-            </NFormItem>
-          </div>
-          <NFormItem label="涉及数据对象/表范围说明">
-            <NInput v-model:value="form.objectDesc" placeholder="如：住院就诊记录、收费明细、出院诊断" />
-          </NFormItem>
-          <NFormItem label="需求字段与统计口径说明" required>
-            <NInput
-              v-model:value="form.fieldDesc"
-              type="textarea"
-              :rows="3"
-              placeholder="请明确所需字段清单、筛选口径、去重规则及脱敏要求..."
-            />
-          </NFormItem>
-        </NForm>
 
-        <!-- 3. 实时命中审批路径与发起人自选审批人 -->
-        <div class="rounded-xl border border-border bg-surface-subtle/40 p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-fg">审批路径实时预览与指定处理人</span>
-            <NSpace size="small">
-              <NButton size="tiny" :type="submitImmediately ? 'primary' : 'default'" secondary @click="submitImmediately = true">
-                直接提交
-              </NButton>
-              <NButton size="tiny" :type="!submitImmediately ? 'primary' : 'default'" secondary @click="submitImmediately = false">
-                仅存草稿
-              </NButton>
-            </NSpace>
-          </div>
-
-          <div v-if="previewLoading" class="py-3 text-center text-xs text-fg-muted">正在演算命中分支...</div>
-          <template v-else>
-            <!-- 发起人自选节点选人框 -->
-            <div
-              v-for="node in previewNodes.filter((n) => n.initiatorSelect)"
-              :key="node.nodeId"
-              class="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 space-y-1.5"
-            >
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-medium text-fg">
-                  指定【{{ node.nodeName }}】处理人
-                  <span v-if="node.selectRequired !== false" class="text-rose-500">*</span>
-                </span>
-                <NTag size="tiny" type="warning" :bordered="false">
-                  {{ node.selectMode === 'MULTIPLE' ? '支持多选' : '单选' }}
-                </NTag>
+            <!-- 流程专属动态扩展字段（来自流程设计器第 2 步 formJson） -->
+            <template v-if="extraFormFields.length > 0">
+              <NDivider class="!my-2" />
+              <div class="mb-2 text-xs font-semibold text-fg">流程专属扩展字段</div>
+              <div class="grid grid-cols-2 gap-3">
+                <NFormItem
+                  v-for="ef in extraFormFields"
+                  :key="ef.key"
+                  :label="ef.label || ef.key"
+                  :required="Boolean(ef.required)"
+                  :class="ef.type === 'textarea' ? 'col-span-2' : ''"
+                >
+                  <NDatePicker
+                    v-if="ef.type === 'date'"
+                    :formatted-value="extraFormValues[ef.key] || null"
+                    type="date"
+                    value-format="yyyy-MM-dd"
+                    clearable
+                    class="w-full"
+                    @update:formatted-value="(v) => (extraFormValues[ef.key] = v)"
+                  />
+                  <NInput
+                    v-else-if="ef.type === 'textarea'"
+                    :value="extraFormValues[ef.key] || ''"
+                    type="textarea"
+                    :rows="2"
+                    :placeholder="`请输入${ef.label || ef.key}`"
+                    @update:value="(v) => (extraFormValues[ef.key] = v)"
+                  />
+                  <NInput
+                    v-else
+                    :value="extraFormValues[ef.key] || ''"
+                    :placeholder="`请输入${ef.label || ef.key}`"
+                    @update:value="(v) => (extraFormValues[ef.key] = v)"
+                  />
+                </NFormItem>
               </div>
-              <NSelect
-                :multiple="node.selectMode === 'MULTIPLE'"
-                filterable
-                size="small"
-                placeholder="请在限定候选范围内选择处理人"
-                :value="
-                  node.selectMode === 'MULTIPLE'
-                    ? selectedAssignees[node.nodeId] || []
-                    : selectedAssignees[node.nodeId]?.[0] ?? null
-                "
-                :options="
-                  (node.candidates || []).map((c) => ({
-                    label: `${c.realName} (${c.username})${c.deptName ? ' · ' + c.deptName : ''}`,
-                    value: c.id,
-                  }))
-                "
-                @update:value="
-                  (v) => {
-                    selectedAssignees[node.nodeId] = Array.isArray(v) ? v : v != null ? [Number(v)] : []
-                  }
-                "
-              />
+            </template>
+          </NForm>
+
+          <!-- 3. 实时命中审批路径与发起人自选审批人 -->
+          <div class="rounded-xl border border-border bg-surface-subtle/40 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-fg">审批路径实时预览与指定处理人</span>
+              <NSpace size="small">
+                <NButton size="tiny" :type="submitImmediately ? 'primary' : 'default'" secondary @click="submitImmediately = true">
+                  直接提交
+                </NButton>
+                <NButton size="tiny" :type="!submitImmediately ? 'primary' : 'default'" secondary @click="submitImmediately = false">
+                  仅存草稿
+                </NButton>
+              </NSpace>
             </div>
 
-            <FlowTimeline :preview-nodes="previewNodes" />
-          </template>
-        </div>
+            <div v-if="previewLoading" class="py-3 text-center text-xs text-fg-muted">正在演算命中分支...</div>
+            <template v-else>
+              <!-- 发起人自选节点选人框 -->
+              <div
+                v-for="node in previewNodes.filter((n) => n.initiatorSelect)"
+                :key="node.nodeId"
+                class="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 space-y-1.5"
+              >
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-medium text-fg">
+                    指定【{{ node.nodeName }}】处理人
+                    <span v-if="node.selectRequired !== false" class="text-rose-500">*</span>
+                  </span>
+                  <NTag size="tiny" type="warning" :bordered="false">
+                    {{ node.selectMode === 'MULTIPLE' ? '支持多选' : '单选' }}
+                  </NTag>
+                </div>
+                <NSelect
+                  :multiple="node.selectMode === 'MULTIPLE'"
+                  filterable
+                  size="small"
+                  placeholder="请在限定候选范围内选择处理人"
+                  :value="
+                    node.selectMode === 'MULTIPLE'
+                      ? selectedAssignees[node.nodeId] || []
+                      : selectedAssignees[node.nodeId]?.[0] ?? null
+                  "
+                  :options="
+                    (node.candidates || []).map((c) => ({
+                      label: `${c.realName} (${c.username})${c.deptName ? ' · ' + c.deptName : ''}`,
+                      value: c.id,
+                    }))
+                  "
+                  @update:value="
+                    (v) => {
+                      selectedAssignees[node.nodeId] = Array.isArray(v) ? v : v != null ? [Number(v)] : []
+                    }
+                  "
+                />
+              </div>
+
+              <FlowTimeline :preview-nodes="previewNodes" />
+            </template>
+          </div>
+        </template>
       </div>
     </FormDrawer>
 
@@ -532,6 +690,9 @@ const columns: DataTableColumns<DataRequestItem> = [
             <span class="tabular-nums">{{ detail.dateStart }} ~ {{ detail.dateEnd }}</span>
           </NDescriptionsItem>
           <NDescriptionsItem label="需求字段与口径" :span="2">{{ detail.fieldDesc }}</NDescriptionsItem>
+          <NDescriptionsItem v-for="[k, v] in detailExtraEntries" :key="k" :label="k">
+            {{ v }}
+          </NDescriptionsItem>
         </NDescriptions>
 
         <!-- 导出交付文件区（防 PENDING_REVIEW 提前下载） -->
