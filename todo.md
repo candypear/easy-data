@@ -8,11 +8,6 @@
 
 ## 📋 待办 (To Do)
 
-- [ ] **实现分层懒加载元数据同步与检索**
-  - **完成人**：@wzq
-  - **完成时间**：2027-01-02
-  - **验收条件**：落地 `MetadataFetcher` SPI（含 Caché 2016.2 `%Dictionary.*` 注释回退）、`LAZY_INDEX`/`ON_DEMAND`/`FULL` 三档同步模式及 `/metadata/schemas|tables|columns|pins|sync` 接口；大库场景下首屏仅拉常用/最近表，远程搜表返回 Top 50，展开单表才懒抓列并回填 `ds_column_meta` 缓存。
-
 - [ ] **实现 SQL 只读安全网关与工作台接口**
   - **完成人**：@wzq
   - **完成时间**：2027-01-05
@@ -46,6 +41,11 @@
 ---
 
 ## ✅ 已完成 (Done)
+
+- [x] **实现分层懒加载元数据同步与检索**
+  - **完成人**：@wzq
+  - **完成时间**：2026-12-20
+  - **验收条件**：落地 `MetadataFetcher` SPI（含 Caché 2016.2 `%Dictionary.*` 注释回退）、`LAZY_INDEX`/`ON_DEMAND`/`FULL` 三档同步模式及 `/metadata/schemas|tables|columns|pins|sync` 接口；大库场景下首屏仅拉常用/最近表，远程搜表返回 Top 50，展开单表才懒抓列并回填 `ds_column_meta` 缓存。
 
 - [x] **实现自定义 JDBC 驱动与数据源管理**
   - **完成人**：@wzq
