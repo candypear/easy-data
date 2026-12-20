@@ -15,4 +15,5 @@ export const dictApi = {
     http.put<DictItemOption>(`/api/dicts/items/${id}`, data),
   reorderItems: (ids: string[]) => http.put<void>('/api/dicts/items/reorder', { ids }),
   removeItem: (id: string) => http.delete<void>(`/api/dicts/items/${id}`),
+  refreshCache: () => http.post<void>('/api/dicts/cache/refresh'),
 }

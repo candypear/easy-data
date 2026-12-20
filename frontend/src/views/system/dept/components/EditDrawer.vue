@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { NForm, NFormItem, NInput, NInputNumber, NRadio, NRadioGroup, NTreeSelect, type FormInst, type FormRules } from 'naive-ui'
+import { NForm, NFormItem, NInput, NInputNumber, NRadio, NRadioGroup, NSelect, NTreeSelect, type FormInst, type FormRules } from 'naive-ui'
 import { deptApi } from '@/api/dept'
+import { userApi } from '@/api/user'
 import { DictSelect } from '@/core/dict'
 import { discrete } from '@/core/theme/discrete'
 import { FormDrawer } from '@/core/components'
 import type { DeptForm, DeptItem } from '../types'
+import type { UserItem } from '@/views/system/user/types'
 
 const props = defineProps<{
   show: boolean
@@ -21,16 +23,18 @@ const emit = defineEmits<{
 
 const formRef = ref<FormInst | null>(null)
 const submitting = ref(false)
+const userOptions = ref<Array<{ label: string; value: string | number; name: string }>>([])
 
 const form = reactive<DeptForm>({
-  parentId: 'd-root',
+  parentId: null,
   name: '',
   code: '',
+  leaderId: null,
   leaderName: '',
   phone: '',
   sort: 1,
   status: 1,
-  deptType: 'medical',
+  deptType: 'CLINICAL',
   remark: '',
 })
 
@@ -39,7 +43,25 @@ const isEdit = computed(() => Boolean(props.record?.id))
 const rules: FormRules = {
   name: { required: true, message: '请输入科室名称', trigger: 'blur' },
   code: { required: true, message: '请输入科室编码', trigger: 'blur' },
-  leaderName: { required: true, message: '请输入负责人', trigger: 'blur' },
+}
+
+async function loadUserOptions() {
+  try {
+    const list: UserItem[] = await userApi.options()
+    userOptions.value = list.map((u) => ({
+      label: `${u.name} (${u.username})`,
+      value: u.id,
+      name: u.name,
+    }))
+  } catch {
+    userOptions.value = []
+  }
+}
+
+function handleLeaderChange(val: string | number | null) {
+  form.leaderId = val
+  const hit = userOptions.value.find((opt) => String(opt.value) === String(val))
+  form.leaderName = hit ? hit.name : ''
 }
 
 interface DeptSelectOption {
@@ -77,12 +99,14 @@ watch(
   () => props.show,
   (val) => {
     if (!val) return
+    void loadUserOptions()
     if (props.record) {
       Object.assign(form, {
         id: props.record.id,
         parentId: props.record.parentId,
         name: props.record.name,
         code: props.record.code,
+        leaderId: props.record.leaderId ?? null,
         leaderName: props.record.leaderName,
         phone: props.record.phone,
         sort: props.record.sort,
@@ -91,16 +115,18 @@ watch(
         remark: props.record.remark || '',
       })
     } else {
+      const defaultRootId = props.allDepts.find((d) => !d.parentId)?.id ?? null
       Object.assign(form, {
         id: undefined,
-        parentId: props.parentId || 'd-root',
+        parentId: props.parentId ?? defaultRootId,
         name: '',
         code: '',
+        leaderId: null,
         leaderName: '',
         phone: '',
         sort: 1,
         status: 1,
-        deptType: 'medical',
+        deptType: 'CLINICAL',
         remark: '',
       })
     }
@@ -148,8 +174,15 @@ async function handleSubmit() {
         <NFormItem label="科室编码" path="code">
           <NInput v-model:value="form.code" class="font-mono" placeholder="例如：CARDIO_01" />
         </NFormItem>
-        <NFormItem label="负责人" path="leaderName">
-          <NInput v-model:value="form.leaderName" placeholder="请输入科室负责人姓名" />
+        <NFormItem label="负责人" path="leaderId">
+          <NSelect
+            :value="form.leaderId"
+            :options="userOptions"
+            filterable
+            clearable
+            placeholder="请选择科室负责人"
+            @update:value="handleLeaderChange"
+          />
         </NFormItem>
         <NFormItem label="联系电话" path="phone">
           <NInput v-model:value="form.phone" placeholder="例如：021-88001011" />

@@ -78,7 +78,10 @@ const loginLogs = ref<
 >([])
 
 onMounted(async () => {
-  loginLogs.value = await http.get('/api/auth/login-logs')
+  const res = await http.get<{ records?: Array<{ id: string; time: string; ip: string; location: string; browser: string; status: string }> } | Array<{ id: string; time: string; ip: string; location: string; browser: string; status: string }>>('/api/auth/login-logs', {
+    params: { current: 1, size: 20 },
+  })
+  loginLogs.value = Array.isArray(res) ? res : (res.records || [])
 })
 
 async function handleAvatarChange(val: string | string[] | null) {

@@ -8,11 +8,6 @@
 
 ## 📋 待办 (To Do)
 
-- [ ] **完成 RBAC 与组织字典消息管理接口**
-  - **完成人**：@wzq
-  - **完成时间**：2026-12-27
-  - **验收条件**：完成 `/api/users`、`/api/roles`（含 5 档 `data_scope` 与自定义科室）、`/api/depts`、`/api/menus`、`/api/dicts`（含 Caffeine 缓存刷新）、`/api/messages`（含 `/mine` 与已读操作）及通用受控文件上传/鉴权下载 `/api/files`；前端关闭对应 `mockModules` 完成真实接口联调。
-
 - [ ] **实现自定义 JDBC 驱动与数据源管理**
   - **完成人**：@wzq
   - **完成时间**：2026-12-30
@@ -56,6 +51,11 @@
 ---
 
 ## ✅ 已完成 (Done)
+
+- [x] **完成 RBAC 与组织字典消息管理接口**
+  - **完成人**：@wzq
+  - **完成时间**：2026-12-20
+  - **验收条件**：完成 `/api/users`、`/api/roles`（含 5 档 `data_scope` 与自定义科室）、`/api/depts`、`/api/menus`、`/api/dicts`（含 Caffeine 缓存刷新）、`/api/messages`（含 `/mine` 与已读操作）及通用受控文件上传/鉴权下载 `/api/files`；前端关闭对应 `mockModules` 完成真实接口联调。
 
 - [x] **实现 JWT 双 Token 认证与会话吊销**
   - **完成人**：@wzq

@@ -27,7 +27,8 @@ const collapseAllSignal = ref(0)
 const editVisible = ref(false)
 const detailVisible = ref(false)
 const editingRecord = ref<DeptItem | null>(null)
-const parentIdForCreate = ref<string | null>('d-root')
+const parentIdForCreate = ref<string | null>(null)
+const rootDeptId = computed(() => depts.value.find((d) => !d.parentId)?.id ?? null)
 
 const filterForm = reactive({
   name: String(route.query.keyword || ''),
@@ -94,9 +95,9 @@ function findDeptById(id: string): DeptItem | null {
   return depts.value.find((d) => d.id === id) || null
 }
 
-function openCreate(parentId: string | null = 'd-root') {
+function openCreate(parentId: string | null = rootDeptId.value) {
   editingRecord.value = null
-  parentIdForCreate.value = parentId
+  parentIdForCreate.value = parentId ?? rootDeptId.value
   editVisible.value = true
 }
 
@@ -204,7 +205,7 @@ function onCanvasDetail(node: OrgTreeNode) {
       <div class="p-5 flex-1 flex flex-col gap-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
-            <NButton v-permission="['system:dept:add']" type="primary" @click="openCreate('d-root')">
+            <NButton v-permission="['system:dept:add']" type="primary" @click="openCreate(rootDeptId)">
               + 新增科室
             </NButton>
             <NButton @click="toggleExpandAll">全部展开 / 收起</NButton>

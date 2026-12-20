@@ -18,4 +18,8 @@ export const userApi = {
     http.get<ImportTaskProgress>(`/api/users/import/${taskId}`, { _silent: true }),
   quickSearch: (keyword: string, signal?: AbortSignal) =>
     http.get<SearchResultItem[]>('/api/users/quick-search', { params: { keyword }, signal }),
+  options: (params?: { deptId?: string | number | null; keyword?: string }) =>
+    http.get<UserItem[]>('/api/users/options', { params }),
+  resetPassword: (id: string | number, password?: string) =>
+    http.put<void>(`/api/users/${id}/reset-password`, password ? { password } : {}),
 }

@@ -3,6 +3,7 @@ export interface DeptItem {
   parentId: string | null
   name: string
   code: string
+  leaderId?: string | number | null
   leaderName: string
   phone: string
   sort: number
@@ -20,6 +21,7 @@ export interface DeptForm {
   parentId: string | null
   name: string
   code: string
+  leaderId?: string | number | null
   leaderName: string
   phone: string
   sort: number

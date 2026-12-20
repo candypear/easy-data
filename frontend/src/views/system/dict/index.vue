@@ -77,9 +77,10 @@ const dotClassMap: Record<DictTone, string> = {
   default: 'bg-fg-muted',
 }
 
-function handleRefreshCache() {
+async function handleRefreshCache() {
+  await dictApi.refreshCache()
   clearDictCache(selectedType.value?.code)
-  void loadItems()
+  await loadItems()
   discrete.message.success('全局字典缓存已刷新生效')
 }
 

@@ -119,7 +119,7 @@ export const apiConfig: ApiConfig = {
     accessTokenField: 'accessToken',
     refreshTokenField: 'refreshToken',
   },
-  uploadMode: 'mock',
+  uploadMode: 'form',
   uploadUrl: '/api/files/upload',
   presignUrl: '/api/files/presign',
   uploadAdapter: defaultUploadAdapter,

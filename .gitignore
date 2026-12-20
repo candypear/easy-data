@@ -13,6 +13,7 @@ out/
 .env.*.local
 application-local.yml
 backend/data/
+data/
 
 # Logs
 *.log
