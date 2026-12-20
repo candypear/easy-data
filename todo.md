@@ -8,11 +8,6 @@
 
 ## 📋 待办 (To Do)
 
-- [ ] **实现自定义 JDBC 驱动与数据源管理**
-  - **完成人**：@wzq
-  - **完成时间**：2026-12-30
-  - **验收条件**：完成 `/api/jdbc-drivers`（JAR 上传校验、SHA-256 指纹、隔离 `URLClassLoader` + `DriverShim`）与 `/api/datasources`（AES-256-GCM 密码加密且永不回显、连接测试、保守 `HikariDataSource` 池、授权配置）；成功上传并连通至少 MySQL/PG 与 **InterSystems Caché 2016.2 (`cache-2016.2.3.903.10.20040`)**，且 `connectionTestQuery = SELECT 1` 正常。
-
 - [ ] **实现分层懒加载元数据同步与检索**
   - **完成人**：@wzq
   - **完成时间**：2027-01-02
@@ -51,6 +46,11 @@
 ---
 
 ## ✅ 已完成 (Done)
+
+- [x] **实现自定义 JDBC 驱动与数据源管理**
+  - **完成人**：@wzq
+  - **完成时间**：2026-12-20
+  - **验收条件**：完成 `/api/jdbc-drivers`（JAR 上传校验、SHA-256 指纹、隔离 `URLClassLoader` + `DriverShim`）与 `/api/datasources`（AES-256-GCM 密码加密且永不回显、连接测试、保守 `HikariDataSource` 池、授权配置）；成功上传并连通至少 MySQL/PG 与 **InterSystems Caché 2016.2 (`cache-2016.2.3.903.10.20040`)**，且 `connectionTestQuery = SELECT 1` 正常。
 
 - [x] **完成 RBAC 与组织字典消息管理接口**
   - **完成人**：@wzq
