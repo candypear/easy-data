@@ -4,14 +4,11 @@
 
 ## 🚀 进行中 (In Progress) [WIP: 1]
 
+（暂无进行中任务，请从下方「待办」领取 1 项开始）
+
 ---
 
 ## 📋 待办 (To Do)
-
-- [ ] **实现 SQL 只读安全网关与工作台接口**
-  - **完成人**：@wzq
-  - **完成时间**：2027-01-05
-  - **验收条件**：完成词法去注释、禁多语句、Caché 2016.2 `->` 与 `%ID` 可逆占位预处理、`JSqlParser 5.4` AST 单条 `SELECT/WITH` 白名单（默认 Fail-Closed）、危险函数黑名单、`setMaxRows(1000)`、超时 watchdog 取消及独立写 `sql_exec_log`；完成 `/api/sql-workbench/execute|cancel|history|drafts|lock-for-pipeline`，确认 `EXPLORE` 模式禁止触发导出锁定。
 
 - [ ] **开发自研节点树审批流引擎后端**
   - **完成人**：@wzq
@@ -41,6 +38,11 @@
 ---
 
 ## ✅ 已完成 (Done)
+
+- [x] **实现 SQL 只读安全网关与工作台接口**
+  - **完成人**：@wzq
+  - **完成时间**：2026-12-20
+  - **验收条件**：完成词法去注释、禁多语句、Caché 2016.2 `->` 与 `%ID` 可逆占位预处理、`JSqlParser 5.4` AST 单条 `SELECT/WITH` 白名单（默认 Fail-Closed）、危险函数黑名单、`setMaxRows(1000)`、超时 watchdog 取消及独立写 `sql_exec_log`；完成 `/api/sql-workbench/execute|cancel|history|drafts|lock-for-pipeline`，确认 `EXPLORE` 模式禁止触发导出锁定。
 
 - [x] **实现分层懒加载元数据同步与检索**
   - **完成人**：@wzq
