@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.easydata.mapper.SysMenuMapper">
+
+    <!-- 菜单与按钮完整映射 -->
+    <resultMap id="SysMenuMap" type="com.easydata.entity.SysMenu">
+        <id     column="id"          property="id"         />
+        <result column="parent_id"   property="parentId"   />
+        <result column="menu_type"   property="menuType"   />
+        <result column="title"       property="title"      />
+        <result column="i18n_key"    property="i18nKey"    />
+        <result column="path"        property="path"       />
+        <result column="component"   property="component"  />
+        <result column="icon"        property="icon"       />
+        <result column="permission"  property="permission" />
+        <result column="sort_no"     property="sortNo"     />
+        <result column="visible"     property="visible"    />
+        <result column="keep_alive"  property="keepAlive"  />
+        <result column="status"      property="status"     />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+        <result column="deleted"     property="deleted"    />
+        <result column="version"     property="version"    />
+    </resultMap>
+
+    <!-- 查询指定用户通过启用角色获得的全部启用菜单与按钮 -->
+    <select id="selectActiveMenusByUserId" resultMap="SysMenuMap">
+        SELECT DISTINCT
+            m.id,
+            m.parent_id,
+            m.menu_type,
+            m.title,
+            m.i18n_key,
+            m.path,
+            m.component,
+            m.icon,
+            m.permission,
+            m.sort_no,
+            m.visible,
+            m.keep_alive,
+            m.status,
+            m.create_time,
+            m.update_time,
+            m.deleted,
+            m.version
+        FROM sys_menu m
+            INNER JOIN sys_role_menu rm ON m.id = rm.menu_id AND rm.deleted = 0
+            INNER JOIN sys_role r       ON rm.role_id = r.id AND r.deleted = 0 AND r.status = 1
+            INNER JOIN sys_user_role ur ON r.id = ur.role_id AND ur.deleted = 0
+        WHERE m.deleted = 0
+          AND m.status = 1
+          AND ur.user_id = #{userId}
+        ORDER BY m.sort_no ASC, m.id ASC
+    </select>
+
+</mapper>

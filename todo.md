@@ -8,11 +8,6 @@
 
 ## 📋 待办 (To Do)
 
-- [ ] **实现 JWT 双 Token 认证与会话吊销**
-  - **完成人**：@wzq
-  - **完成时间**：2026-12-24
-  - **验收条件**：完成 `/api/auth/login|refresh|logout|profile|menus|password|login-logs`，基于 `sys_user_token`（SHA-256 存哈希）+ `sys_user.token_version` + Caffeine 实现刷新轮换与改密/禁用/强退即时失效；Security Filter 层未登录/越权均返回 HTTP `200` + `Result` JSON；单测覆盖过期刷新与吊销拦截。
-
 - [ ] **完成 RBAC 与组织字典消息管理接口**
   - **完成人**：@wzq
   - **完成时间**：2026-12-27
@@ -61,6 +56,11 @@
 ---
 
 ## ✅ 已完成 (Done)
+
+- [x] **实现 JWT 双 Token 认证与会话吊销**
+  - **完成人**：@wzq
+  - **完成时间**：2026-12-20
+  - **验收条件**：完成 `/api/auth/login|refresh|logout|profile|menus|password|login-logs`，基于 `sys_user_token`（SHA-256 存哈希）+ `sys_user.token_version` + Caffeine 实现刷新轮换与改密/禁用/强退即时失效；Security Filter 层未登录/越权均返回 HTTP `200` + `Result` JSON；单测覆盖过期刷新与吊销拦截。
 
 - [x] **导入 MySQL 主库 DDL 与种子数据**
   - **完成人**：@wzq
