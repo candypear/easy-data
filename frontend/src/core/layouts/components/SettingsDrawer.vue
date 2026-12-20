@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { NButton, NDrawer, NDrawerContent, NSelect, NSwitch } from 'naive-ui'
+import { computed, reactive, ref, watch } from 'vue'
+import { NButton, NDivider, NDrawer, NDrawerContent, NInput, NSelect, NSwitch } from 'naive-ui'
+import { brandingApi } from '@/api/branding'
+import { applyBranding, brandingState } from '@/config/branding'
 import {
   PRESET_COLORS,
   type AppearanceMode,
@@ -7,11 +10,12 @@ import {
   type PageTransitionMode,
   type TabStyleMode,
 } from '@/config/theme.config'
+import { useAuthStore } from '@/core/auth'
 import { useThemeStore } from '@/core/theme'
 import { discrete } from '@/core/theme/discrete'
 import AppIcon from '@/core/components/AppIcon.vue'
 
-defineProps<{
+const props = defineProps<{
   show: boolean
 }>()
 
@@ -19,7 +23,100 @@ const emit = defineEmits<{
   (e: 'update:show', val: boolean): void
 }>()
 
+const authStore = useAuthStore()
 const themeStore = useThemeStore()
+
+const canEditBranding = computed(() => authStore.hasPermission('system:config:edit'))
+const logoInputRef = ref<HTMLInputElement | null>(null)
+const savingBranding = ref(false)
+const uploadingLogo = ref(false)
+const resettingLogo = ref(false)
+
+const brandingForm = reactive({
+  appName: brandingState.appName,
+  logoText: brandingState.logoText,
+  copyright: brandingState.copyright,
+})
+
+const ALLOWED_LOGO_EXTS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'ico', 'svg'])
+const MAX_LOGO_SIZE = 2 * 1024 * 1024
+
+function syncBrandingForm() {
+  brandingForm.appName = brandingState.appName
+  brandingForm.logoText = brandingState.logoText
+  brandingForm.copyright = brandingState.copyright
+}
+
+watch(
+  () => props.show,
+  (visible) => {
+    if (visible) {
+      syncBrandingForm()
+    }
+  },
+)
+
+function triggerLogoSelect() {
+  logoInputRef.value?.click()
+}
+
+async function handleLogoFileChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
+  if (!ALLOWED_LOGO_EXTS.has(ext)) {
+    discrete.message.warning('仅支持 png、jpg、jpeg、webp、gif、ico、svg 格式的图片')
+    return
+  }
+  if (file.size > MAX_LOGO_SIZE) {
+    discrete.message.warning('Logo 图片大小不能超过 2MB')
+    return
+  }
+
+  uploadingLogo.value = true
+  try {
+    const res = await brandingApi.uploadLogo(file)
+    applyBranding(res)
+    discrete.message.success('系统 Logo 已更新')
+  } finally {
+    uploadingLogo.value = false
+  }
+}
+
+async function handleResetLogo() {
+  resettingLogo.value = true
+  try {
+    const res = await brandingApi.resetLogo()
+    applyBranding(res)
+    discrete.message.success('已恢复默认 Logo 图标')
+  } finally {
+    resettingLogo.value = false
+  }
+}
+
+async function handleSaveBranding() {
+  const appName = brandingForm.appName.trim()
+  if (!appName) {
+    discrete.message.warning('系统名称不能为空')
+    return
+  }
+  savingBranding.value = true
+  try {
+    const res = await brandingApi.update({
+      appName,
+      logoText: brandingForm.logoText.trim() || appName,
+      copyright: brandingForm.copyright.trim(),
+    })
+    applyBranding(res)
+    syncBrandingForm()
+    discrete.message.success('系统名称与版权信息已保存')
+  } finally {
+    savingBranding.value = false
+  }
+}
 
 const appearanceOptions: Array<{ key: AppearanceMode; label: string }> = [
   { key: 'light', label: '浅色' },
@@ -73,6 +170,94 @@ function handleReset() {
   >
     <NDrawerContent title="系统偏好设置" closable>
       <div class="space-y-6 text-sm text-fg">
+        <!-- 系统名称与 Logo（仅授权管理员可见） -->
+        <section v-if="canEditBranding" class="space-y-3">
+          <div class="text-xs font-semibold text-fg">系统名称与 Logo</div>
+          <div class="flex items-center gap-3 rounded-xl border border-border bg-surface-subtle p-3">
+            <div
+              class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border"
+              :class="brandingState.logoUrl ? 'bg-surface' : 'bg-primary text-white'"
+            >
+              <img
+                v-if="brandingState.logoUrl"
+                :src="brandingState.logoUrl"
+                alt="系统 Logo"
+                class="h-full w-full object-contain"
+              />
+              <AppIcon v-else name="Hexagon" :size="22" />
+            </div>
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <input
+                  ref="logoInputRef"
+                  type="file"
+                  accept=".png,.jpg,.jpeg,.webp,.gif,.ico,.svg"
+                  class="hidden"
+                  @change="handleLogoFileChange"
+                />
+                <NButton
+                  size="tiny"
+                  type="primary"
+                  secondary
+                  :loading="uploadingLogo"
+                  @click="triggerLogoSelect"
+                >
+                  上传 Logo
+                </NButton>
+                <NButton
+                  v-if="brandingState.hasCustomLogo"
+                  size="tiny"
+                  :loading="resettingLogo"
+                  @click="handleResetLogo"
+                >
+                  恢复默认
+                </NButton>
+              </div>
+              <div class="text-[11px] text-fg-muted">支持 png/jpg/webp/gif/ico/svg，≤ 2MB</div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div>
+              <label class="mb-1 block text-xs text-fg-muted">系统名称</label>
+              <NInput
+                v-model:value="brandingForm.appName"
+                size="small"
+                maxlength="64"
+                placeholder="例如：中心医院数据平台"
+              />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-fg-muted">Logo 短标题（侧边栏 / 顶栏）</label>
+              <NInput
+                v-model:value="brandingForm.logoText"
+                size="small"
+                maxlength="32"
+                placeholder="留空则自动使用系统名称"
+              />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-fg-muted">登录页版权信息</label>
+              <NInput
+                v-model:value="brandingForm.copyright"
+                size="small"
+                maxlength="128"
+                placeholder="例如：© 2026 中心医院信息中心"
+              />
+            </div>
+            <NButton
+              size="small"
+              type="primary"
+              block
+              :loading="savingBranding"
+              @click="handleSaveBranding"
+            >
+              保存品牌配置
+            </NButton>
+          </div>
+          <NDivider class="!my-1" />
+        </section>
+
         <!-- 外观模式 -->
         <section>
           <div class="mb-2.5 text-xs font-semibold text-fg">外观模式</div>

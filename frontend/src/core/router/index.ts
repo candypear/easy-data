@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { appConfig } from '@/config/app.config'
+import { syncDocumentBranding } from '@/config/branding'
 import { useAuthStore } from '@/core/auth'
 import { discrete } from '@/core/theme/discrete'
 import { staticRoutes } from './routes'
@@ -83,7 +83,7 @@ router.beforeEach(async (to) => {
 router.afterEach((to) => {
   discrete.loadingBar.finish()
   const title = String(to.meta?.title || '')
-  document.title = title ? `${title} - ${appConfig.appName}` : appConfig.appName
+  syncDocumentBranding(title)
 
   if (!to.meta?.public) {
     const tabsStore = useTabsStore()

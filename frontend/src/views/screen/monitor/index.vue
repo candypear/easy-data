@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useFullscreen } from '@vueuse/core'
 import type { EChartsOption } from 'echarts'
-import { appConfig } from '@/config/app.config'
+import { brandingState } from '@/config/branding'
 import { useThemeStore } from '@/core/theme'
 import ScreenLayout from '@/core/layouts/ScreenLayout.vue'
 import { AppIcon } from '@/core/components'
@@ -145,10 +145,19 @@ const alertLogs = [
         <!-- 顶部监控栏 -->
         <header class="flex h-16 shrink-0 items-center justify-between rounded-xl border border-border bg-surface px-6">
           <div class="flex items-center gap-3.5">
-            <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-white">
-              <AppIcon name="Hexagon" :size="20" />
+            <div
+              class="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg"
+              :class="brandingState.logoUrl ? 'bg-transparent' : 'bg-primary text-white'"
+            >
+              <img
+                v-if="brandingState.logoUrl"
+                :src="brandingState.logoUrl"
+                alt="Logo"
+                class="h-full w-full object-contain"
+              />
+              <AppIcon v-else name="Hexagon" :size="20" />
             </div>
-            <h1 class="text-xl font-bold tracking-wide">{{ appConfig.appName }} 实时业务监控中心</h1>
+            <h1 class="text-xl font-bold tracking-wide">{{ brandingState.appName }} 实时业务监控中心</h1>
             <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-400">
               <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
               实时运行中

@@ -2,7 +2,7 @@
 import { computed, h } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NMenu, type MenuOption } from 'naive-ui'
-import { appConfig } from '@/config/app.config'
+import { brandingState } from '@/config/branding'
 import { useAuthStore, type MenuNode } from '@/core/auth'
 import { useThemeStore } from '@/core/theme'
 import { useNotificationStore } from '@/core/notification'
@@ -131,7 +131,7 @@ function handleSelect(key: string) {
       class="flex w-[176px] flex-col"
     >
       <div class="flex h-[56px] items-center px-4 border-b border-divider font-semibold text-sm text-fg">
-        {{ currentDoubleSideParent?.title || appConfig.appName }}
+        {{ currentDoubleSideParent?.title || brandingState.appName }}
       </div>
       <div class="flex-1 overflow-y-auto py-2">
         <NMenu
@@ -155,14 +155,23 @@ function handleSelect(key: string) {
       class="flex h-[56px] shrink-0 items-center gap-2.5 px-4 cursor-pointer"
       @click="router.push('/dashboard')"
     >
-      <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white shadow-sm">
-        <AppIcon name="Hexagon" :size="18" />
+      <div
+        class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg"
+        :class="brandingState.logoUrl ? 'bg-transparent' : 'bg-primary text-white shadow-sm'"
+      >
+        <img
+          v-if="brandingState.logoUrl"
+          :src="brandingState.logoUrl"
+          alt="Logo"
+          class="h-full w-full object-contain"
+        />
+        <AppIcon v-else name="Hexagon" :size="18" />
       </div>
       <span
         v-if="!themeStore.state.sidebarCollapsed"
         class="truncate text-[17px] font-bold tracking-tight text-fg"
       >
-        {{ appConfig.logoText }}
+        {{ brandingState.logoText }}
       </span>
     </div>
     <div

@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NButton, NCheckbox, NForm, NFormItem, NInput, type FormInst, type FormRules } from 'naive-ui'
 import { appConfig } from '@/config/app.config'
+import { brandingState } from '@/config/branding'
 import { useAuthStore } from '@/core/auth'
 import { useThemeStore } from '@/core/theme'
 import { currentLocale, toggleLocale } from '@/core/i18n'
@@ -84,10 +85,19 @@ async function handleLogin() {
           style="background-image: radial-gradient(var(--app-border) 1px, transparent 1px); background-size: 24px 24px;"
         />
         <div class="relative z-10 flex items-center gap-3">
-          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white shadow">
-            <AppIcon name="Hexagon" :size="20" />
+          <div
+            class="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl"
+            :class="brandingState.logoUrl ? 'bg-transparent' : 'bg-primary text-white shadow'"
+          >
+            <img
+              v-if="brandingState.logoUrl"
+              :src="brandingState.logoUrl"
+              alt="Logo"
+              class="h-full w-full object-contain"
+            />
+            <AppIcon v-else name="Hexagon" :size="20" />
           </div>
-          <span class="text-xl font-bold tracking-tight">{{ appConfig.appName }}</span>
+          <span class="text-xl font-bold tracking-tight">{{ brandingState.appName }}</span>
         </div>
 
         <div class="relative z-10 max-w-md space-y-6">
@@ -116,7 +126,7 @@ async function handleLogin() {
         </div>
 
         <div class="relative z-10 text-xs text-fg-muted">
-          {{ appConfig.copyright }}
+          {{ brandingState.copyright }}
         </div>
       </div>
 

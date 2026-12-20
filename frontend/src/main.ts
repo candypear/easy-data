@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
 import { appConfig } from '@/config/app.config'
+import { loadBranding } from '@/config/branding'
 import '@/core/theme/tokens.css'
 import { i18n } from '@/core/i18n'
 import { setMockHandler } from '@/core/http'
@@ -39,6 +40,7 @@ async function bootstrap() {
 
   app.use(router)
   app.mount('#app')
+  void loadBranding()
 }
 
 void bootstrap()

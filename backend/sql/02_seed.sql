@@ -199,7 +199,10 @@ INSERT IGNORE INTO `sys_menu` (`id`, `parent_id`, `menu_type`, `title`, `i18n_ke
 (7003, 70, 'BUTTON', '撤回消息',     NULL, NULL, NULL, NULL, 'system:message:edit',     3, 1, 0, 1),
 (7004, 70, 'BUTTON', '删除消息',     NULL, NULL, NULL, NULL, 'system:message:delete',   4, 1, 0, 1),
 (7005, 70, 'BUTTON', '发布公告',     NULL, NULL, NULL, NULL, 'system:message:publish',  5, 1, 0, 1),
-(7006, 70, 'BUTTON', '撤回公告',     NULL, NULL, NULL, NULL, 'system:message:withdraw', 6, 1, 0, 1);
+(7006, 70, 'BUTTON', '撤回公告',     NULL, NULL, NULL, NULL, 'system:message:withdraw', 6, 1, 0, 1),
+
+-- 系统品牌配置按钮 (parent_id = 60)
+(6001, 60, 'BUTTON', '修改系统名称与Logo', NULL, NULL, NULL, NULL, 'system:config:edit', 99, 1, 0, 1);
 
 -- ============================================================================
 -- 5. 角色菜单关联初始化（按 (role_id, menu_id) 幂等防重）
@@ -342,3 +345,14 @@ INSERT IGNORE INTO `sys_dict_item` (`id`, `dict_code`, `label`, `value`, `tone`,
 (1209, 'mask_preset', '自定义掩码',       'CUSTOM_MASK',    'default', 9, 1, '自定义前后保留位数'),
 (1210, 'mask_preset', '正则替换',         'REGEX_REPLACE',  'default', 10, 1, '按正则表达式替换'),
 (1211, 'mask_preset', '置空或固定值',     'NULL_OR_CONST',  'default', 11, 1, '清空或替换为固定文本');
+
+-- ============================================================================
+-- 7. 系统品牌默认配置（幂等初始化）
+-- ============================================================================
+INSERT IGNORE INTO `sys_config` (`config_key`, `config_value`, `remark`) VALUES
+('branding.app_name',     'Easy Data',        '系统全称（浏览器标题、登录页、监控大屏）'),
+('branding.logo_text',    'Easy Data',        'Logo 旁短标题（侧边栏、顶栏）'),
+('branding.logo_path',    '',                 '自定义 Logo 存储相对路径（留空使用默认图标）'),
+('branding.logo_mime',    '',                 '自定义 Logo MIME 类型'),
+('branding.logo_version', '',                 '自定义 Logo 更新版本号（防浏览器缓存）'),
+('branding.copyright',    '© 2026 Easy Data', '登录页底部版权信息');

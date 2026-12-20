@@ -745,4 +745,18 @@ CREATE TABLE IF NOT EXISTS `data_download_log` (
     KEY `idx_downloader` (`downloader_id`, `download_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='导出文件下载审计日志表';
 
+-- 34. 系统品牌与全局参数配置表
+CREATE TABLE IF NOT EXISTS `sys_config` (
+    `id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `config_key`   VARCHAR(64)     NOT NULL COMMENT '配置键（唯一）',
+    `config_value` VARCHAR(1024)   NOT NULL DEFAULT '' COMMENT '配置值',
+    `remark`       VARCHAR(255)             DEFAULT NULL COMMENT '配置说明',
+    `create_time`  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `deleted`      TINYINT         NOT NULL DEFAULT 0 COMMENT '逻辑删除：0-未删除 1-已删除',
+    `version`      INT             NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_config_key` (`config_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统品牌与全局参数配置表';
+
 SET FOREIGN_KEY_CHECKS = 1;

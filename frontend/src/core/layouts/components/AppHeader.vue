@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useFullscreen } from '@vueuse/core'
 import { NDropdown, NMenu, type MenuOption } from 'naive-ui'
 import { appConfig } from '@/config/app.config'
+import { brandingState } from '@/config/branding'
 import { useAuthStore, type MenuNode } from '@/core/auth'
 import { useThemeStore } from '@/core/theme'
 import { toggleLocale, currentLocale } from '@/core/i18n'
@@ -136,10 +137,19 @@ async function handleUserMenuSelect(key: string) {
         class="flex shrink-0 items-center gap-2 mr-2 cursor-pointer"
         @click="router.push('/dashboard')"
       >
-        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white">
-          <AppIcon name="Hexagon" :size="18" />
+        <div
+          class="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg"
+          :class="brandingState.logoUrl ? 'bg-transparent' : 'bg-primary text-white'"
+        >
+          <img
+            v-if="brandingState.logoUrl"
+            :src="brandingState.logoUrl"
+            alt="Logo"
+            class="h-full w-full object-contain"
+          />
+          <AppIcon v-else name="Hexagon" :size="18" />
         </div>
-        <span class="text-base font-bold text-fg">{{ appConfig.logoText }}</span>
+        <span class="text-base font-bold text-fg">{{ brandingState.logoText }}</span>
       </div>
 
       <button
