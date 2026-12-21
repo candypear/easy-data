@@ -46,7 +46,14 @@ const rules: FormRules = {
     { required: true, message: '请输入手机号码', trigger: 'blur' },
     { pattern: /^1\d{10}$/, message: '请输入 11 位有效手机号', trigger: 'blur' },
   ],
-  deptId: { required: true, message: '请选择所属科室', trigger: 'change' },
+  deptId: {
+    required: true,
+    trigger: ['change', 'blur'],
+    validator: (_rule, value) =>
+      value !== null && value !== undefined && String(value).trim() !== ''
+        ? true
+        : new Error('请选择所属科室'),
+  },
 }
 
 interface DeptTreeOption {
@@ -81,16 +88,25 @@ const deptTreeOptions = computed<DeptTreeOption[]>(() => {
   return clean(roots)
 })
 
-onMounted(async () => {
+async function loadOptions() {
   const [deptList, roleRes] = await Promise.all([deptApi.listAll(), roleApi.list()])
-  depts.value = deptList
-  roleOptions.value = roleRes.records.map((r) => ({ label: r.name, value: r.id }))
+  depts.value = deptList.map((d) => ({
+    ...d,
+    id: String(d.id),
+    parentId: d.parentId == null ? null : String(d.parentId),
+  }))
+  roleOptions.value = roleRes.records.map((r) => ({ label: r.name, value: String(r.id) }))
+}
+
+onMounted(() => {
+  void loadOptions()
 })
 
 watch(
   () => props.show,
   (val) => {
     if (!val) return
+    void loadOptions()
     if (props.record) {
       Object.assign(form, {
         id: props.record.id,
@@ -99,8 +115,8 @@ watch(
         phone: props.record.phone,
         email: props.record.email,
         avatar: props.record.avatar,
-        deptId: props.record.deptId,
-        roleIds: [...props.record.roleIds],
+        deptId: props.record.deptId == null ? null : String(props.record.deptId),
+        roleIds: (props.record.roleIds || []).map((id) => String(id)),
         status: props.record.status,
         remark: props.record.remark || '',
       })
@@ -112,8 +128,8 @@ watch(
         phone: '',
         email: '',
         avatar: '',
-        deptId: 'd-cardio',
-        roleIds: ['r-user'],
+        deptId: null,
+        roleIds: [],
         status: 1,
         remark: '',
       })
