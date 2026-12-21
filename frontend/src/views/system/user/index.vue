@@ -67,7 +67,7 @@ const importConfig: ProImportConfig = {
     name: '张明',
     phone: '13800138099',
     deptName: '心血管内科',
-    roleCode: 'ROLE_USER',
+    roleCode: 'APPLICANT',
   },
   validateRow: (row) => {
     const errors: Record<string, string> = {}

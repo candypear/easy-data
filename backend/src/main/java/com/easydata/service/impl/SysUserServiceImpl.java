@@ -48,6 +48,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -359,7 +360,22 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
                 fallbackDeptId = d.getId();
             }
         }
-        SysRole applicantRole = sysRoleMapper.selectOne(new LambdaQueryWrapper<SysRole>().eq(SysRole::getCode, "APPLICANT"));
+        List<SysRole> allRoles = sysRoleMapper.selectList(null);
+        Map<String, SysRole> roleByCode = new HashMap<>();
+        Map<String, SysRole> roleByName = new HashMap<>();
+        SysRole applicantRole = null;
+        for (SysRole r : allRoles) {
+            if (StringUtils.hasText(r.getCode())) {
+                String codeKey = r.getCode().trim().toUpperCase(Locale.ROOT);
+                roleByCode.put(codeKey, r);
+                if ("APPLICANT".equals(codeKey)) {
+                    applicantRole = r;
+                }
+            }
+            if (StringUtils.hasText(r.getName())) {
+                roleByName.put(r.getName().trim(), r);
+            }
+        }
 
         int successCount = 0;
         int failCount = 0;
@@ -373,6 +389,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             String phone = trimOrEmpty(row.get("phone"));
             String email = trimOrEmpty(row.get("email"));
             String deptName = trimOrEmpty(row.get("deptName"));
+            String roleCodeRaw = trimOrEmpty(row.get("roleCode"));
 
             if (!StringUtils.hasText(username) && StringUtils.hasText(phone)) {
                 username = "u_" + phone;
@@ -393,6 +410,43 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
                 failedRows.add(failed);
                 continue;
             }
+
+            List<Long> resolvedRoleIds = null;
+            if (StringUtils.hasText(roleCodeRaw)) {
+                Set<Long> roleIdSet = new LinkedHashSet<>();
+                String roleError = null;
+                for (String token : roleCodeRaw.split("[,，;；/]+")) {
+                    String t = token.trim();
+                    if (t.isEmpty()) {
+                        continue;
+                    }
+                    SysRole matched = roleByCode.get(t.toUpperCase(Locale.ROOT));
+                    if (matched == null) {
+                        matched = roleByName.get(t);
+                    }
+                    if (matched == null) {
+                        roleError = "角色编码不存在：" + t;
+                        break;
+                    }
+                    if (Integer.valueOf(0).equals(matched.getStatus())) {
+                        roleError = "角色已停用：" + t;
+                        break;
+                    }
+                    roleIdSet.add(matched.getId());
+                }
+                if (roleError != null) {
+                    failCount++;
+                    logs.add(makeImportLog(i, "error", "第 " + (i + 2) + " 行 [" + name + "] 失败：" + roleError));
+                    Map<String, String> failed = new LinkedHashMap<>(row);
+                    failed.put("errorReason", roleError);
+                    failedRows.add(failed);
+                    continue;
+                }
+                if (!roleIdSet.isEmpty()) {
+                    resolvedRoleIds = new ArrayList<>(roleIdSet);
+                }
+            }
+
             SysUser existing = getOne(new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username));
             Long targetDeptId = deptNameToId.getOrDefault(deptName, fallbackDeptId);
             if (existing != null) {
@@ -413,6 +467,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
                 }
                 existing.setDeptId(targetDeptId);
                 updateById(existing);
+                if (resolvedRoleIds != null) {
+                    replaceUserRoles(existing.getId(), resolvedRoleIds);
+                }
                 authSessionCache.evictUser(existing.getId());
                 successCount++;
                 logs.add(makeImportLog(i, "success", "第 " + (i + 2) + " 行 [" + name + "] 覆盖更新成功"));
@@ -429,7 +486,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
                 created.setIsBuiltin(0);
                 created.setStatus(1);
                 save(created);
-                if (applicantRole != null) {
+                if (resolvedRoleIds != null) {
+                    replaceUserRoles(created.getId(), resolvedRoleIds);
+                } else if (applicantRole != null) {
                     replaceUserRoles(created.getId(), Collections.singletonList(applicantRole.getId()));
                 }
                 successCount++;
