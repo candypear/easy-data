@@ -20,8 +20,8 @@ import {
   NSelect,
   NSpace,
   NSwitch,
+  NTab,
   NTabs,
-  NTabPane,
   NTag,
 } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
@@ -446,14 +446,14 @@ const columns: DataTableColumns<DataRequestItem> = [
   <PageContainer title="我的提数申请">
     <template #tabs>
       <NTabs :value="statusTab" type="line" size="small" @update:value="handleTabChange">
-        <NTabPane name="ALL" tab="全部工单" />
-        <NTabPane name="MINE" tab="我发起的" />
-        <NTabPane name="DRAFT" tab="草稿" />
-        <NTabPane name="APPROVING" tab="审批中" />
-        <NTabPane name="EXPORTING" tab="导出处理中" />
-        <NTabPane name="WAIT_DOWNLOAD" tab="待下载" />
-        <NTabPane name="RETURNED" tab="已退回/驳回" />
-        <NTabPane name="DONE" tab="已办结/归档" />
+        <NTab name="ALL">全部工单</NTab>
+        <NTab name="MINE">我发起的</NTab>
+        <NTab name="DRAFT">草稿</NTab>
+        <NTab name="APPROVING">审批中</NTab>
+        <NTab name="EXPORTING">导出处理中</NTab>
+        <NTab name="WAIT_DOWNLOAD">待下载</NTab>
+        <NTab name="RETURNED">已退回/驳回</NTab>
+        <NTab name="DONE">已办结/归档</NTab>
       </NTabs>
     </template>
 

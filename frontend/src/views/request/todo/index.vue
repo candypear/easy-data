@@ -9,8 +9,8 @@ import {
   NModal,
   NSelect,
   NSpace,
+  NTab,
   NTabs,
-  NTabPane,
   NTag,
 } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
@@ -235,9 +235,9 @@ const ccColumns: DataTableColumns<WfCcRecordItem> = [
   <PageContainer title="审批待办中心">
     <template #tabs>
       <NTabs v-model:value="activeTab" type="line" size="small">
-        <NTabPane name="todo" tab="待我审批" />
-        <NTabPane name="done" tab="我已审批" />
-        <NTabPane name="cc" tab="抄送我的" />
+        <NTab name="todo">待我审批</NTab>
+        <NTab name="done">我已审批</NTab>
+        <NTab name="cc">抄送我的</NTab>
       </NTabs>
     </template>
 

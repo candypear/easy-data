@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { h, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { NButton, NInput, NModal, NPopconfirm, NSelect, NSpace, NTabs, NTabPane, NTag } from 'naive-ui'
+import { NButton, NInput, NModal, NPopconfirm, NSelect, NSpace, NTab, NTabs, NTag } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import { PageContainer, ProTable, type SearchSchema } from '@/core/components'
 import { DictTag } from '@/core/dict'
@@ -56,8 +56,9 @@ function handleTabChange(val: 'pool' | 'mine' | 'done') {
 
 async function handleClaim(row: WfTaskItem) {
   await exportTaskApi.claim(row.id)
-  discrete.message.success('认领成功，已转入「我处理中」')
-  tableRef.value?.reload()
+  discrete.message.success('认领成功，已自动切换至「我处理中」')
+  activeTab.value = 'mine'
+  tableRef.value?.resetAndReload()
 }
 
 async function handleRelease(row: WfTaskItem) {
@@ -198,9 +199,9 @@ const columns: DataTableColumns<WfTaskItem> = [
   <PageContainer title="导出任务池">
     <template #tabs>
       <NTabs :value="activeTab" type="line" size="small" @update:value="(v) => handleTabChange(v as 'pool' | 'mine' | 'done')">
-        <NTabPane name="pool" tab="待认领任务池" />
-        <NTabPane name="mine" tab="我处理中" />
-        <NTabPane name="done" tab="已完成记录" />
+        <NTab name="pool">待认领任务池</NTab>
+        <NTab name="mine">我处理中</NTab>
+        <NTab name="done">已完成记录</NTab>
       </NTabs>
     </template>
 

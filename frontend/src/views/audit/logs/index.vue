@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { h, ref } from 'vue'
-import { NButton, NTabs, NTabPane, NTag } from 'naive-ui'
+import { NButton, NTab, NTabs, NTag } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import { PageContainer, ProTable, type SearchSchema } from '@/core/components'
 import { hasPermission } from '@/core/auth'
@@ -137,10 +137,10 @@ async function handleExport() {
   <PageContainer title="全维度安全审计中心">
     <template #tabs>
       <NTabs v-model:value="activeTab" type="line" size="small">
-        <NTabPane name="operation" tab="全局操作日志" />
-        <NTabPane name="login" tab="全站登录日志" />
-        <NTabPane name="sql" tab="SQL 执行与拦截" />
-        <NTabPane name="download" tab="文件下载审计" />
+        <NTab name="operation">全局操作日志</NTab>
+        <NTab name="login">全站登录日志</NTab>
+        <NTab name="sql">SQL 执行与拦截</NTab>
+        <NTab name="download">文件下载审计</NTab>
       </NTabs>
     </template>
 
