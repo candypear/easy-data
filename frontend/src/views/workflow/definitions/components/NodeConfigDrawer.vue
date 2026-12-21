@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import {
   NCheckbox,
   NDivider,
@@ -32,29 +32,44 @@ const userOptions = ref<Array<{ label: string; value: number }>>([])
 const roleOptions = ref<Array<{ label: string; value: number }>>([])
 const deptOptions = ref<Array<{ label: string; value: number }>>([])
 
-onMounted(async () => {
-  try {
-    const [users, roles, depts] = await Promise.all([
-      userApi.options({}),
-      roleApi.listAll(),
-      deptApi.listAll(),
-    ])
-    userOptions.value = (users || []).map((u) => ({
+async function loadOptions() {
+  const [usersRes, rolesRes, deptsRes] = await Promise.allSettled([
+    userApi.options({}),
+    roleApi.listAll(),
+    deptApi.listAll(),
+  ])
+  if (usersRes.status === 'fulfilled') {
+    userOptions.value = (usersRes.value || []).map((u) => ({
       label: `${u.name || u.username} (${u.username})`,
       value: Number(u.id),
     }))
-    roleOptions.value = (roles || []).map((r) => ({
+  }
+  if (rolesRes.status === 'fulfilled') {
+    roleOptions.value = (rolesRes.value || []).map((r) => ({
       label: r.name,
       value: Number(r.id),
     }))
-    deptOptions.value = (depts || []).map((d) => ({
+  }
+  if (deptsRes.status === 'fulfilled') {
+    deptOptions.value = (deptsRes.value || []).map((d) => ({
       label: d.name,
       value: Number(d.id),
     }))
-  } catch {
-    // ignore option load failures
   }
+}
+
+onMounted(() => {
+  void loadOptions()
 })
+
+watch(
+  () => props.show,
+  (visible) => {
+    if (visible) {
+      void loadOptions()
+    }
+  },
+)
 
 const cfg = computed<Record<string, unknown>>(() => props.node?.config || {})
 
