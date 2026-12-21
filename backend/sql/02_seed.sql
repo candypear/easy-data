@@ -173,6 +173,8 @@ INSERT IGNORE INTO `sys_menu` (`id`, `parent_id`, `menu_type`, `title`, `i18n_ke
 (6202, 62, 'BUTTON', '新增科室', NULL, NULL, NULL, NULL, 'system:dept:add',    2, 1, 0, 1),
 (6203, 62, 'BUTTON', '编辑科室', NULL, NULL, NULL, NULL, 'system:dept:edit',   3, 1, 0, 1),
 (6204, 62, 'BUTTON', '删除科室', NULL, NULL, NULL, NULL, 'system:dept:delete', 4, 1, 0, 1),
+(6205, 62, 'BUTTON', '导入科室', NULL, NULL, NULL, NULL, 'system:dept:import', 5, 1, 0, 1),
+(6206, 62, 'BUTTON', '导出科室', NULL, NULL, NULL, NULL, 'system:dept:export', 6, 1, 0, 1),
 
 -- 角色管理按钮 (parent_id = 63)
 (6301, 63, 'BUTTON', '查询角色', NULL, NULL, NULL, NULL, 'system:role:list',   1, 1, 0, 1),

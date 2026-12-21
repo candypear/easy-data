@@ -1,11 +1,20 @@
 package com.easydata.controller;
 
 import com.easydata.common.Result;
+import com.easydata.dto.DeptExportDTO;
 import com.easydata.dto.DeptSaveDTO;
+import com.easydata.service.SysDeptImportExportService;
 import com.easydata.service.SysDeptService;
+import com.easydata.vo.DeptImportPreviewVO;
+import com.easydata.vo.DeptImportResultVO;
 import com.easydata.vo.DeptVO;
 import com.easydata.vo.QuickSearchVO;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,7 +25,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -30,9 +41,12 @@ import java.util.List;
 public class SysDeptController {
 
     private final SysDeptService sysDeptService;
+    private final SysDeptImportExportService sysDeptImportExportService;
 
-    public SysDeptController(SysDeptService sysDeptService) {
+    public SysDeptController(SysDeptService sysDeptService,
+                             SysDeptImportExportService sysDeptImportExportService) {
         this.sysDeptService = sysDeptService;
+        this.sysDeptImportExportService = sysDeptImportExportService;
     }
 
     /**
@@ -94,5 +108,73 @@ public class SysDeptController {
     public Result<Void> removeDept(@PathVariable Long id) {
         sysDeptService.removeDept(id);
         return Result.success();
+    }
+
+    /**
+     * 下载树状科室导入模板（含示例父子行、下拉校验与填写说明）
+     *
+     * @return Excel 模板字节流
+     */
+    @GetMapping("/import/template")
+    @PreAuthorize("@perm.has('system:dept:import')")
+    public ResponseEntity<byte[]> downloadImportTemplate() {
+        byte[] content = sysDeptImportExportService.buildImportTemplate();
+        return buildExcelResponse(content, "科室导入模板.xlsx");
+    }
+
+    /**
+     * 导出树状科室 Excel（DFS 前序 + 单元格缩进，可原样回导）
+     *
+     * @param dto 可选筛选参数
+     * @return Excel 字节流
+     */
+    @PostMapping("/export")
+    @PreAuthorize("@perm.has('system:dept:export')")
+    public ResponseEntity<byte[]> exportDepts(@RequestBody(required = false) DeptExportDTO dto) {
+        byte[] content = sysDeptImportExportService.exportDeptsExcel(dto);
+        String rawName = (dto != null && StringUtils.hasText(dto.getFilename()))
+                ? dto.getFilename().trim() : "组织架构科室";
+        String filename = rawName.endsWith(".xlsx") ? rawName : rawName + ".xlsx";
+        return buildExcelResponse(content, filename);
+    }
+
+    /**
+     * 树状科室导入预校验（行级校验 + 跨库建图 + 环检测）
+     *
+     * @param file 上传的 .xlsx 文件
+     * @param mode 导入策略：UPSERT / INSERT_ONLY
+     * @return 预校验汇总与逐行明细
+     */
+    @PostMapping(value = "/import/preview", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("@perm.has('system:dept:import')")
+    public Result<DeptImportPreviewVO> previewImport(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "mode", defaultValue = "UPSERT") String mode) {
+        return Result.success(sysDeptImportExportService.previewImport(file, mode));
+    }
+
+    /**
+     * 原子事务提交树状科室导入
+     *
+     * @param file 上传的 .xlsx 文件
+     * @param mode 导入策略：UPSERT / INSERT_ONLY
+     * @return 实际导入统计结果
+     */
+    @PostMapping(value = "/import/commit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("@perm.has('system:dept:import')")
+    public Result<DeptImportResultVO> commitImport(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "mode", defaultValue = "UPSERT") String mode) {
+        return Result.success(sysDeptImportExportService.commitImport(file, mode));
+    }
+
+    private ResponseEntity<byte[]> buildExcelResponse(byte[] content, String filename) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+        headers.setContentDisposition(ContentDisposition.attachment()
+                .filename(filename, StandardCharsets.UTF_8)
+                .build());
+        return ResponseEntity.ok().headers(headers).body(content);
     }
 }

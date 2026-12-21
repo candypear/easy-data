@@ -9,6 +9,7 @@ import { OrgChartCanvas, type OrgTreeNode } from '@/core/extensions/org-chart'
 import { createDeptColumns } from './columns'
 import EditDrawer from './components/EditDrawer.vue'
 import DetailDrawer from './components/DetailDrawer.vue'
+import ImportModal from './components/ImportModal.vue'
 import type { DeptItem } from './types'
 
 defineOptions({ name: 'SystemDept' })
@@ -26,6 +27,8 @@ const collapseAllSignal = ref(0)
 
 const editVisible = ref(false)
 const detailVisible = ref(false)
+const importVisible = ref(false)
+const exporting = ref(false)
 const editingRecord = ref<DeptItem | null>(null)
 const parentIdForCreate = ref<string | null>(null)
 const rootDeptId = computed(() => depts.value.find((d) => !d.parentId)?.id ?? null)
@@ -128,6 +131,22 @@ function navigateToUsers(deptId: string) {
   void router.push({ path: '/system/user', query: { deptId } })
 }
 
+async function handleExportExcel() {
+  exporting.value = true
+  try {
+    await deptApi.exportExcel({
+      name: filterForm.name.trim() || undefined,
+      leaderName: filterForm.leaderName.trim() || undefined,
+      status: filterForm.status,
+      includeAncestors: true,
+      filename: '组织架构科室',
+    })
+    discrete.message.success('科室 Excel 已导出')
+  } finally {
+    exporting.value = false
+  }
+}
+
 function toggleExpandAll() {
   if (viewMode.value === 'canvas') {
     if (expandAllSignal.value <= collapseAllSignal.value) {
@@ -214,6 +233,18 @@ function onCanvasDetail(node: OrgTreeNode) {
             <NButton v-permission="['system:dept:add']" type="primary" @click="openCreate(rootDeptId)">
               + 新增科室
             </NButton>
+            <NButton v-permission="['system:dept:import']" @click="importVisible = true">
+              <template #icon><AppIcon name="Upload" :size="15" /></template>
+              导入
+            </NButton>
+            <NButton
+              v-permission="['system:dept:export']"
+              :loading="exporting"
+              @click="handleExportExcel"
+            >
+              <template #icon><AppIcon name="Download" :size="15" /></template>
+              导出 Excel
+            </NButton>
             <NButton @click="toggleExpandAll">全部展开 / 收起</NButton>
           </div>
 
@@ -298,6 +329,11 @@ function onCanvasDetail(node: OrgTreeNode) {
           openEdit(rec)
         }
       "
+    />
+
+    <ImportModal
+      v-model:show="importVisible"
+      @imported="loadDepts"
     />
   </PageContainer>
 </template>
