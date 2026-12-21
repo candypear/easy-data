@@ -19,6 +19,8 @@ import { workflowApi, type FlowNode, type WfPreviewNode } from '@/api/workflow'
 import NodeWrap from './components/NodeWrap.vue'
 import NodeConfigDrawer from './components/NodeConfigDrawer.vue'
 import FlowTimeline from './components/FlowTimeline.vue'
+import FormDesigner from './components/FormDesigner.vue'
+import type { FormFieldDef } from './formSchema'
 
 defineOptions({ name: 'WorkflowDesigner' })
 
@@ -39,8 +41,15 @@ const baseForm = ref({
   description: '',
 })
 
-const extraFormFields = ref<Array<{ key: string; label: string; type: string; required: boolean }>>([
-  { key: 'ethicsNo', label: '伦理批件号', type: 'input', required: false },
+const extraFormFields = ref<FormFieldDef[]>([
+  {
+    key: 'ethicsNo',
+    label: '伦理批件号',
+    type: 'input',
+    required: false,
+    span: 1,
+    placeholder: '如：EC-2026-018',
+  },
 ])
 
 const advancedConfig = ref({
@@ -311,15 +320,6 @@ async function runPathPreview() {
     previewLoading.value = false
   }
 }
-
-function addExtraField() {
-  extraFormFields.value.push({
-    key: `field_${extraFormFields.value.length + 1}`,
-    label: '自定义扩展字段',
-    type: 'input',
-    required: false,
-  })
-}
 </script>
 
 <template>
@@ -412,38 +412,9 @@ function addExtraField() {
       </div>
     </main>
 
-    <!-- Step 2: 表单设计（扩展字段配置） -->
-    <main v-else-if="step === 2" class="flex-1 overflow-auto p-6">
-      <div class="mx-auto max-w-3xl space-y-4 rounded-xl border border-border bg-surface p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-sm font-semibold text-fg">扩展表单字段配置</div>
-            <div class="text-xs text-fg-muted">标准提数主表字段（用途、敏感级别、时间区间、口径说明等）已内置，此处可追加流程专属字段</div>
-          </div>
-          <NButton size="small" type="primary" secondary @click="addExtraField">+ 追加扩展字段</NButton>
-        </div>
-
-        <div v-for="(f, idx) in extraFormFields" :key="idx" class="grid grid-cols-12 items-center gap-2 rounded-lg border border-border bg-surface-subtle/50 p-3">
-          <NInput v-model:value="f.key" size="small" placeholder="字段Key" class="col-span-3 font-mono" />
-          <NInput v-model:value="f.label" size="small" placeholder="中文标签" class="col-span-4" />
-          <NSelect
-            v-model:value="f.type"
-            size="small"
-            class="col-span-3"
-            :options="[
-              { label: '单行文本', value: 'input' },
-              { label: '多行文本', value: 'textarea' },
-              { label: '日期', value: 'date' },
-            ]"
-          />
-          <div class="col-span-2 flex items-center justify-end gap-2">
-            <NSwitch v-model:value="f.required" size="small" />
-            <NButton quaternary circle size="tiny" type="error" @click="extraFormFields.splice(idx, 1)">
-              <template #icon><AppIcon name="Trash2" :size="13" /></template>
-            </NButton>
-          </div>
-        </div>
-      </div>
+    <!-- Step 2: 可视化表单设计器（左组件库 / 中所见即所得画布 / 右属性配置） -->
+    <main v-else-if="step === 2" class="flex-1 min-h-0 overflow-hidden">
+      <FormDesigner v-model:fields="extraFormFields" />
     </main>
 
     <!-- Step 3: 流程设计（纯净平坦画布 + 右上角缩放胶囊 + 递归树） -->

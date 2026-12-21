@@ -3,6 +3,8 @@ import { computed, h, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   NButton,
+  NCheckbox,
+  NCheckboxGroup,
   NDatePicker,
   NDescriptions,
   NDescriptionsItem,
@@ -11,9 +13,13 @@ import {
   NForm,
   NFormItem,
   NInput,
+  NInputNumber,
   NPopconfirm,
+  NRadio,
+  NRadioGroup,
   NSelect,
   NSpace,
+  NSwitch,
   NTabs,
   NTabPane,
   NTag,
@@ -28,15 +34,9 @@ import { workflowApi, type WfDefinitionItem, type WfPreviewNode } from '@/api/wo
 import { datasourceApi, type DatasourceItem } from '@/api/datasource'
 import { archiveApi } from '@/api/archive-audit'
 import FlowTimeline from '@/views/workflow/definitions/components/FlowTimeline.vue'
+import type { FormFieldDef } from '@/views/workflow/definitions/formSchema'
 
 defineOptions({ name: 'RequestMy' })
-
-interface ExtraFormFieldDef {
-  key: string
-  label: string
-  type: string
-  required?: boolean
-}
 
 const route = useRoute()
 const router = useRouter()
@@ -65,20 +65,20 @@ const form = ref({
   exportFormat: 'XLSX' as 'XLSX' | 'CSV',
 })
 
-const extraFormValues = ref<Record<string, string | null>>({})
+const extraFormValues = ref<Record<string, unknown>>({})
 
 const selectedFlow = computed<WfDefinitionItem | null>(
   () => availableFlows.value.find((wf) => wf.id === form.value.definitionId) || null,
 )
 
-const extraFormFields = computed<ExtraFormFieldDef[]>(() => {
+const extraFormFields = computed<FormFieldDef[]>(() => {
   const raw = selectedFlow.value?.formJson
   if (!raw) return []
   try {
     const parsed = JSON.parse(raw)
     if (!Array.isArray(parsed)) return []
     return parsed.filter(
-      (f): f is ExtraFormFieldDef => Boolean(f && typeof f.key === 'string' && f.key.trim()),
+      (f): f is FormFieldDef => Boolean(f && typeof f.key === 'string' && f.key.trim()),
     )
   } catch {
     return []
@@ -92,8 +92,17 @@ const detailExtraEntries = computed<Array<[string, string]>>(() => {
     const parsed = JSON.parse(raw) as Record<string, unknown>
     if (!parsed || typeof parsed !== 'object') return []
     return Object.entries(parsed)
-      .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '')
-      .map(([k, v]) => [k, String(v)])
+      .filter(([, v]) => {
+        if (v === null || v === undefined) return false
+        if (Array.isArray(v)) return v.length > 0
+        if (typeof v === 'boolean') return true
+        return String(v).trim() !== ''
+      })
+      .map(([k, v]) => {
+        if (Array.isArray(v)) return [k, v.join(' / ')]
+        if (typeof v === 'boolean') return [k, v ? '是' : '否']
+        return [k, String(v)]
+      })
   } catch {
     return []
   }
@@ -192,19 +201,19 @@ watch(
   },
 )
 
-function parseExtraValues(raw?: string): Record<string, string | null> {
+function parseExtraValues(raw?: string): Record<string, unknown> {
   if (!raw) return {}
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>
     if (!parsed || typeof parsed !== 'object') return {}
-    const out: Record<string, string | null> = {}
-    for (const [k, v] of Object.entries(parsed)) {
-      out[k] = v === null || v === undefined ? null : String(v)
-    }
-    return out
+    return { ...parsed }
   } catch {
     return {}
   }
+}
+
+function asStringArray(val: unknown): string[] {
+  return Array.isArray(val) ? (val as string[]) : []
 }
 
 async function openCreate() {
@@ -283,7 +292,14 @@ async function handleSave(doSubmit: boolean) {
   }
   if (doSubmit) {
     for (const field of extraFormFields.value) {
-      if (field.required && !String(extraFormValues.value[field.key] ?? '').trim()) {
+      if (!field.required) continue
+      const val = extraFormValues.value[field.key]
+      const empty =
+        val === null
+        || val === undefined
+        || (Array.isArray(val) && val.length === 0)
+        || (typeof val === 'string' && !val.trim())
+      if (empty) {
         discrete.message.warning(`请填写扩展字段【${field.label || field.key}】`)
         return
       }
@@ -584,31 +600,91 @@ const columns: DataTableColumns<DataRequestItem> = [
                   :key="ef.key"
                   :label="ef.label || ef.key"
                   :required="Boolean(ef.required)"
-                  :class="ef.type === 'textarea' ? 'col-span-2' : ''"
+                  :class="
+                    ef.span === 2 || ef.type === 'textarea' || ef.type === 'radio' || ef.type === 'checkbox' || ef.type === 'daterange'
+                      ? 'col-span-2'
+                      : ''
+                  "
                 >
-                  <NDatePicker
-                    v-if="ef.type === 'date'"
-                    :formatted-value="extraFormValues[ef.key] || null"
-                    type="date"
-                    value-format="yyyy-MM-dd"
-                    clearable
-                    class="w-full"
-                    @update:formatted-value="(v) => (extraFormValues[ef.key] = v)"
-                  />
-                  <NInput
-                    v-else-if="ef.type === 'textarea'"
-                    :value="extraFormValues[ef.key] || ''"
-                    type="textarea"
-                    :rows="2"
-                    :placeholder="`请输入${ef.label || ef.key}`"
-                    @update:value="(v) => (extraFormValues[ef.key] = v)"
-                  />
-                  <NInput
-                    v-else
-                    :value="extraFormValues[ef.key] || ''"
-                    :placeholder="`请输入${ef.label || ef.key}`"
-                    @update:value="(v) => (extraFormValues[ef.key] = v)"
-                  />
+                  <div class="w-full space-y-1">
+                    <NDatePicker
+                      v-if="ef.type === 'date'"
+                      :formatted-value="(extraFormValues[ef.key] as string | null) || null"
+                      type="date"
+                      value-format="yyyy-MM-dd"
+                      clearable
+                      class="w-full"
+                      :placeholder="ef.placeholder || `请选择${ef.label || ef.key}`"
+                      @update:formatted-value="(v) => (extraFormValues[ef.key] = v)"
+                    />
+                    <NDatePicker
+                      v-else-if="ef.type === 'daterange'"
+                      :formatted-value="(extraFormValues[ef.key] as [string, string] | null) || null"
+                      type="daterange"
+                      value-format="yyyy-MM-dd"
+                      clearable
+                      class="w-full"
+                      @update:formatted-value="(v) => (extraFormValues[ef.key] = v)"
+                    />
+                    <NInputNumber
+                      v-else-if="ef.type === 'number'"
+                      :value="(extraFormValues[ef.key] as number | null) ?? null"
+                      class="w-full"
+                      :placeholder="ef.placeholder || `请输入${ef.label || ef.key}`"
+                      @update:value="(v) => (extraFormValues[ef.key] = v)"
+                    />
+                    <NSelect
+                      v-else-if="ef.type === 'select'"
+                      :value="(extraFormValues[ef.key] as string | null) ?? null"
+                      :options="ef.options || []"
+                      clearable
+                      filterable
+                      :placeholder="ef.placeholder || `请选择${ef.label || ef.key}`"
+                      @update:value="(v) => (extraFormValues[ef.key] = v)"
+                    />
+                    <NRadioGroup
+                      v-else-if="ef.type === 'radio'"
+                      :value="(extraFormValues[ef.key] as string | null) ?? null"
+                      @update:value="(v) => (extraFormValues[ef.key] = v)"
+                    >
+                      <NSpace>
+                        <NRadio v-for="opt in ef.options || []" :key="opt.value" :value="opt.value">
+                          {{ opt.label }}
+                        </NRadio>
+                      </NSpace>
+                    </NRadioGroup>
+                    <NCheckboxGroup
+                      v-else-if="ef.type === 'checkbox'"
+                      :value="asStringArray(extraFormValues[ef.key])"
+                      @update:value="(v) => (extraFormValues[ef.key] = v)"
+                    >
+                      <NSpace>
+                        <NCheckbox v-for="opt in ef.options || []" :key="opt.value" :value="opt.value">
+                          {{ opt.label }}
+                        </NCheckbox>
+                      </NSpace>
+                    </NCheckboxGroup>
+                    <NSwitch
+                      v-else-if="ef.type === 'switch'"
+                      :value="Boolean(extraFormValues[ef.key])"
+                      @update:value="(v) => (extraFormValues[ef.key] = v)"
+                    />
+                    <NInput
+                      v-else-if="ef.type === 'textarea'"
+                      :value="String(extraFormValues[ef.key] ?? '')"
+                      type="textarea"
+                      :rows="2"
+                      :placeholder="ef.placeholder || `请输入${ef.label || ef.key}`"
+                      @update:value="(v) => (extraFormValues[ef.key] = v)"
+                    />
+                    <NInput
+                      v-else
+                      :value="String(extraFormValues[ef.key] ?? '')"
+                      :placeholder="ef.placeholder || `请输入${ef.label || ef.key}`"
+                      @update:value="(v) => (extraFormValues[ef.key] = v)"
+                    />
+                    <div v-if="ef.tip" class="text-[11px] text-fg-muted">{{ ef.tip }}</div>
+                  </div>
                 </NFormItem>
               </div>
             </template>
