@@ -56,12 +56,14 @@ const searchSchemas = computed<SearchSchema[]>(() => [
 const importConfig: ProImportConfig = {
   title: '批量导入用户',
   columns: [
+    { key: 'username', title: '登录账号', width: 18 },
     { key: 'name', title: '用户姓名 *', width: 16 },
     { key: 'phone', title: '手机号 *', width: 18 },
     { key: 'deptName', title: '所属科室 *', width: 20 },
     { key: 'roleCode', title: '角色编码', width: 18 },
   ],
   sampleRow: {
+    username: 'zhangming',
     name: '张明',
     phone: '13800138099',
     deptName: '心血管内科',
@@ -69,6 +71,10 @@ const importConfig: ProImportConfig = {
   },
   validateRow: (row) => {
     const errors: Record<string, string> = {}
+    const username = row.username?.trim()
+    if (username && !/^[a-zA-Z0-9._@-]{2,64}$/.test(username)) {
+      errors.username = '登录账号需为 2~64 位字母、数字或 . _ - @'
+    }
     if (!row.name?.trim()) errors.name = '用户姓名不能为空'
     if (!row.phone?.trim() || !/^1\d{10}$/.test(row.phone.trim())) {
       errors.phone = '手机号格式不正确，需为 11 位数字'

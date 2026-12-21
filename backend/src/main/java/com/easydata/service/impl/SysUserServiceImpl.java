@@ -385,6 +385,14 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
                 failedRows.add(failed);
                 continue;
             }
+            if (!username.matches("^[a-zA-Z0-9._@-]{2,64}$")) {
+                failCount++;
+                logs.add(makeImportLog(i, "error", "第 " + (i + 2) + " 行 [" + name + "] 失败：登录账号格式不合法（需为 2~64 位字母、数字或 . _ - @）"));
+                Map<String, String> failed = new LinkedHashMap<>(row);
+                failed.put("errorReason", "登录账号格式不合法");
+                failedRows.add(failed);
+                continue;
+            }
             SysUser existing = getOne(new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username));
             Long targetDeptId = deptNameToId.getOrDefault(deptName, fallbackDeptId);
             if (existing != null) {
