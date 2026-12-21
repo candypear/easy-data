@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, h } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NMenu, type MenuOption } from 'naive-ui'
+import { NMenu, NScrollbar, type MenuOption } from 'naive-ui'
 import { brandingState, getBrandTitleClass, parseBrandLines } from '@/config/branding'
 import { useAuthStore, type MenuNode } from '@/core/auth'
 import { useThemeStore } from '@/core/theme'
@@ -105,32 +105,34 @@ function handleSelect(key: string) {
     class="flex h-full shrink-0 border-r border-border bg-surface select-none"
   >
     <!-- 第一栏：窄一级图标栏 -->
-    <div class="flex w-[64px] flex-col items-center border-r border-divider py-3 gap-2">
+    <div class="flex w-[64px] flex-col items-center border-r border-divider pt-3">
       <button
         type="button"
-        class="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white shadow-sm cursor-pointer"
+        class="mb-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-sm cursor-pointer"
         @click="router.push('/dashboard')"
       >
         <AppIcon name="Hexagon" :size="20" />
       </button>
-      <button
-        v-for="item in visibleMenus"
-        :key="item.id"
-        type="button"
-        class="flex w-12 flex-col items-center gap-1 rounded-lg py-2 text-[11px] transition-colors"
-        :class="
-          currentDoubleSideParent?.id === item.id
-            ? 'bg-primary-soft text-primary font-medium'
-            : 'text-fg-muted hover:bg-hover hover:text-fg'
-        "
-        @click="
-          emit('update:activeTopKey', item.path);
-          if (!item.children?.length) handleSelect(item.path)
-        "
-      >
-        <AppIcon :name="item.icon || 'Circle'" :size="18" />
-        <span class="truncate max-w-[44px]">{{ item.title.slice(0, 2) }}</span>
-      </button>
+      <NScrollbar class="flex-1 min-h-0 w-full" content-class="flex flex-col items-center gap-2 pb-3">
+        <button
+          v-for="item in visibleMenus"
+          :key="item.id"
+          type="button"
+          class="flex w-12 flex-col items-center gap-1 rounded-lg py-2 text-[11px] transition-colors"
+          :class="
+            currentDoubleSideParent?.id === item.id
+              ? 'bg-primary-soft text-primary font-medium'
+              : 'text-fg-muted hover:bg-hover hover:text-fg'
+          "
+          @click="
+            emit('update:activeTopKey', item.path);
+            if (!item.children?.length) handleSelect(item.path)
+          "
+        >
+          <AppIcon :name="item.icon || 'Circle'" :size="18" />
+          <span class="truncate max-w-[44px]">{{ item.title.slice(0, 2) }}</span>
+        </button>
+      </NScrollbar>
     </div>
 
     <!-- 第二栏：子菜单栏 -->
@@ -141,14 +143,14 @@ function handleSelect(key: string) {
       <div class="flex min-h-[56px] items-center px-4 py-2 border-b border-divider font-semibold text-[15px] leading-tight text-fg [text-wrap:balance]">
         {{ currentDoubleSideParent?.title || brandTooltip }}
       </div>
-      <div class="flex-1 overflow-y-auto py-2">
+      <NScrollbar class="flex-1 min-h-0" content-class="py-2">
         <NMenu
           :value="route.path"
           :options="menuOptions"
           :indent="18"
           @update:value="handleSelect"
         />
-      </div>
+      </NScrollbar>
     </div>
   </aside>
 
@@ -197,7 +199,7 @@ function handleSelect(key: string) {
       <AppIcon v-else :name="currentDoubleSideParent?.icon || 'Menu'" :size="18" />
     </div>
 
-    <div class="flex-1 overflow-y-auto py-2">
+    <NScrollbar class="flex-1 min-h-0" content-class="py-2">
       <NMenu
         :value="route.path"
         :collapsed="themeStore.state.sidebarCollapsed"
@@ -208,6 +210,6 @@ function handleSelect(key: string) {
         default-expand-all
         @update:value="handleSelect"
       />
-    </div>
+    </NScrollbar>
   </aside>
 </template>
