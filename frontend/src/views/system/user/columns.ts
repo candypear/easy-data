@@ -11,6 +11,7 @@ export function createUserColumns(actions: {
   onDelete: (row: UserItem) => void
   onToggleStatus: (row: UserItem) => void
   onAssignRole: (row: UserItem) => void
+  onResetPassword: (row: UserItem) => void
 }): ProTableColumn<UserItem>[] {
   return [
     {
@@ -130,19 +131,25 @@ export function createUserColumns(actions: {
             ),
           )
         }
-        if (canEdit && row.username !== 'admin') {
+        if (canEdit) {
+          const menuOptions =
+            row.username === 'admin'
+              ? [{ label: '重置密码', key: 'resetPwd' }]
+              : [
+                  { label: row.status === 1 ? '停用账号' : '启用账号', key: 'toggle' },
+                  { label: '分配角色', key: 'role' },
+                  { label: '重置密码', key: 'resetPwd' },
+                ]
           items.push(
             h(
               NDropdown,
               {
                 trigger: 'click',
-                options: [
-                  { label: row.status === 1 ? '停用账号' : '启用账号', key: 'toggle' },
-                  { label: '分配角色', key: 'role' },
-                ],
+                options: menuOptions,
                 onSelect: (key: string) => {
                   if (key === 'toggle') actions.onToggleStatus(row)
                   if (key === 'role') actions.onAssignRole(row)
+                  if (key === 'resetPwd') actions.onResetPassword(row)
                 },
               },
               {

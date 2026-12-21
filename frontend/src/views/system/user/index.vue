@@ -12,6 +12,7 @@ import { createUserColumns } from './columns'
 import EditDrawer from './components/EditDrawer.vue'
 import DetailDrawer from './components/DetailDrawer.vue'
 import BatchRoleModal from './components/BatchRoleModal.vue'
+import ResetPasswordModal from './components/ResetPasswordModal.vue'
 import type { UserItem } from './types'
 
 defineOptions({ name: 'SystemUser' })
@@ -21,6 +22,8 @@ const tableRef = ref<InstanceType<typeof ProTable> | null>(null)
 const editVisible = ref(false)
 const detailVisible = ref(false)
 const batchRoleVisible = ref(false)
+const resetPwdVisible = ref(false)
+const resetPwdUser = ref<UserItem | null>(null)
 const currentRecord = ref<UserItem | null>(null)
 const batchUserIds = ref<string[]>([])
 const batchInitialRoles = ref<string[]>([])
@@ -141,12 +144,18 @@ function handleBatchDelete(keys: Array<string | number>, clearSelection: () => v
   })
 }
 
+function handleResetPassword(row: UserItem) {
+  resetPwdUser.value = row
+  resetPwdVisible.value = true
+}
+
 const columns = createUserColumns({
   onDetail: openDetail,
   onEdit: openEdit,
   onDelete: handleDelete,
   onToggleStatus: handleToggleStatus,
   onAssignRole: handleSingleRole,
+  onResetPassword: handleResetPassword,
 })
 </script>
 
@@ -220,6 +229,11 @@ const columns = createUserColumns({
           tableRef?.reload()
         }
       "
+    />
+
+    <ResetPasswordModal
+      v-model:show="resetPwdVisible"
+      :user="resetPwdUser"
     />
   </PageContainer>
 </template>
