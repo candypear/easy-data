@@ -163,6 +163,19 @@ const computedColumns = computed<DataTableColumns<Record<string, unknown>>>(() =
   return cols
 })
 
+const computedScrollX = computed(() => {
+  let total = 0
+  for (const col of computedColumns.value) {
+    const record = col as { type?: string; width?: number | string; minWidth?: number | string }
+    if (record.type === 'selection') {
+      total += 48
+      continue
+    }
+    total += Number(record.width) || Number(record.minWidth) || 120
+  }
+  return Math.max(900, total)
+})
+
 const exportFields = computed<ExportFieldOption[]>(() =>
   props.columns
     .filter((c) => c.key !== 'actions' && c.exportable !== false)
@@ -461,7 +474,7 @@ defineExpose({
         :loading="loading"
         :row-key="resolveRowKey"
         :size="density"
-        :scroll-x="900"
+        :scroll-x="computedScrollX"
       />
 
       <!-- 分页 -->

@@ -135,7 +135,7 @@ const columns: DataTableColumns<WfTaskItem> = [
   {
     title: '敏感级别',
     key: 'sensitiveLevel',
-    width: 110,
+    width: 145,
     render: (row) => h(DictTag, { code: 'req_sensitive_level', value: row.sensitiveLevel || 'MASKED' }),
   },
   {

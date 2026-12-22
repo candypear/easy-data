@@ -383,7 +383,7 @@ const columns: DataTableColumns<DataRequestItem> = [
   {
     title: '敏感级别',
     key: 'sensitiveLevel',
-    width: 115,
+    width: 145,
     render: (row) => h(DictTag, { code: 'req_sensitive_level', value: row.sensitiveLevel }),
   },
   { title: '所属审批流', key: 'definitionName', width: 150, ellipsis: { tooltip: true } },
