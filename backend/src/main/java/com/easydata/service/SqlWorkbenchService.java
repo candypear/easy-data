@@ -30,6 +30,22 @@ public interface SqlWorkbenchService {
     SqlExecuteResultVO executePreview(SqlExecuteDTO dto);
 
     /**
+     * 提交后台异步只读 SQL 查询（立即返回 queryId，不占用前台 HTTP 线程等待 JDBC 执行）
+     *
+     * @param dto 查询执行入参
+     * @return 排队中的查询状态视图
+     */
+    SqlExecuteResultVO submitAsyncQuery(SqlExecuteDTO dto);
+
+    /**
+     * 查询后台异步执行状态与结果
+     *
+     * @param queryId 查询ID
+     * @return 执行中或终态的查询结果视图
+     */
+    SqlExecuteResultVO getAsyncQueryStatus(String queryId);
+
+    /**
      * 按 queryId 主动中止正在执行的 SQL
      *
      * @param dto 取消入参

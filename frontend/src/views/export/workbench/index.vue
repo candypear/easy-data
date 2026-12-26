@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   NAlert,
@@ -60,6 +60,12 @@ const running = ref(false)
 const activeQueryId = ref<string | null>(null)
 const execResult = ref<SqlExecuteResult | null>(null)
 const execError = ref<string | null>(null)
+const execProgressMsg = ref('')
+let pollRunSeq = 0
+
+onBeforeUnmount(() => {
+  pollRunSeq++
+})
 
 // 执行历史与二次加工向导
 const historyShow = ref(false)
@@ -88,7 +94,7 @@ const resultColumns = computed<DataTableColumns<Record<string, unknown>>>(() =>
   (execResult.value?.columns || []).map((c) => ({
     title: c.label || c.name,
     key: c.label || c.name,
-    minWidth: 130,
+    width: 160,
     ellipsis: { tooltip: true },
   })),
 )
@@ -232,7 +238,12 @@ async function handleSaveDraft() {
 }
 
 async function handleExecute() {
-  if (!currentDsId.value) {
+  if (running.value) {
+    discrete.message.warning('已有查询正在后台执行，界面可正常操作；如需换查新 SQL 请先点击「停止」')
+    return
+  }
+  const dsId = currentDsId.value
+  if (!dsId) {
     discrete.message.warning('请先选择目标数据源')
     return
   }
@@ -241,31 +252,67 @@ async function handleExecute() {
     discrete.message.warning('请输入只读 SELECT / WITH 查询语句')
     return
   }
+  const seq = ++pollRunSeq
   running.value = true
   execError.value = null
+  execProgressMsg.value = '正在提交后台查询任务...'
   const qid = `Q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
   activeQueryId.value = qid
   try {
-    execResult.value = await sqlWorkbenchApi.execute({
+    await sqlWorkbenchApi.executeAsync({
       queryId: qid,
-      datasourceId: currentDsId.value,
+      datasourceId: dsId,
       sqlText,
-      mode: isTaskMode.value ? 'TASK_PREVIEW' : 'EXPLORE',
+      execMode: isTaskMode.value ? 'TASK_PREVIEW' : 'EXPLORE',
       taskId: taskId.value,
       maxRows: 1000,
     })
+
+    let pollErrors = 0
+    while (seq === pollRunSeq) {
+      await new Promise((resolve) => setTimeout(resolve, 800))
+      if (seq !== pollRunSeq) return
+      try {
+        const res = await sqlWorkbenchApi.getAsyncResult(qid)
+        pollErrors = 0
+        if (res.status === 'QUEUED' || res.status === 'RUNNING') {
+          const sec = res.durationMs ? `（已耗时 ${(res.durationMs / 1000).toFixed(1)}s）` : ''
+          execProgressMsg.value = `${res.message || '查询正在后台执行中'}${sec}`
+          continue
+        }
+        if (res.status === 'SUCCESS') {
+          execResult.value = res
+          execError.value = null
+        } else if (res.status === 'CANCELED') {
+          execError.value = null
+          discrete.message.info(res.message || '查询已取消')
+        } else {
+          execResult.value = null
+          execError.value = res.message || 'SQL 执行失败'
+        }
+        return
+      } catch (err) {
+        pollErrors++
+        if (pollErrors >= 5) throw err
+      }
+    }
   } catch (err: unknown) {
-    execError.value = err instanceof Error ? err.message : 'SQL 执行被安全网关拦截或执行失败'
+    if (seq === pollRunSeq) {
+      execError.value = err instanceof Error ? err.message : 'SQL 提交失败，请稍后重试'
+    }
   } finally {
-    running.value = false
-    activeQueryId.value = null
+    if (seq === pollRunSeq) {
+      running.value = false
+      activeQueryId.value = null
+      execProgressMsg.value = ''
+    }
   }
 }
 
 async function handleCancel() {
   if (!activeQueryId.value) return
   await sqlWorkbenchApi.cancel(activeQueryId.value)
-  discrete.message.info('已发送取消查询指令')
+  discrete.message.info('已发送停止指令，后台正在终止 SQL 执行')
 }
 
 async function openHistory() {
@@ -294,7 +341,7 @@ async function handleLockAndOpenPipeline() {
       datasourceId: currentDsId.value,
       sqlText: activeTab.value.sql,
       execLogId: execResult.value?.execLogId,
-      mode: 'TASK_PREVIEW',
+      execMode: 'TASK_PREVIEW',
     })
     discrete.message.success('已锁定只读 SQL 快照，进入 DuckDB 二次加工向导')
     pipelineShow.value = true
@@ -498,8 +545,11 @@ async function handleLockAndOpenPipeline() {
           <!-- 结果集预览表（上限 1,000 行） -->
           <div class="flex-1 flex flex-col rounded-xl border border-border bg-surface p-3 min-h-0">
             <div class="mb-2 flex items-center justify-between text-xs text-fg-muted tabular-nums">
-              <span class="font-medium text-fg">查询结果预览</span>
-              <span v-if="execResult">
+              <span class="font-medium text-fg">
+                查询结果预览
+                <span v-if="running" class="ml-2 font-normal text-primary">{{ execProgressMsg }}</span>
+              </span>
+              <span v-if="execResult && !running">
                 返回 {{ execResult.rowCount }} 行
                 <NTag v-if="execResult.truncated" size="tiny" type="warning" :bordered="false" class="ml-1">
                   已截断至预览上限 {{ execResult.maxRows }} 行
@@ -513,7 +563,8 @@ async function handleLockAndOpenPipeline() {
               :columns="resultColumns"
               :data="execResult?.rows || []"
               :max-height="260"
-              :scroll-x="Math.max(700, (execResult?.columns.length || 1) * 140)"
+              virtual-scroll
+              :scroll-x="Math.max(700, (execResult?.columns.length || 1) * 160)"
             />
           </div>
         </section>

@@ -190,6 +190,8 @@
 | 方法 | 路径 | 说明 | 权限码 |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/sql-workbench/execute` | 提交只读查询预览（Body: `{ queryId, datasourceId, sqlText, execMode: 'EXPLORE'\|'TASK_PREVIEW', taskId? }`；含 Caché 2016.2 `->` 可逆占位 + AST 白名单 + `setMaxRows(1000)` + 独立写 `sql_exec_log`） | `workbench:sql:execute` |
+| `POST` | `/api/sql-workbench/execute-async` | 提交后台异步只读查询（入参同 `execute`，立即返回 `{ queryId, status: 'QUEUED', ... }`，JDBC 在独立后台线程池执行，不占用前台 HTTP 线程） | `workbench:sql:execute` |
+| `GET` | `/api/sql-workbench/execute-async/{queryId}` | 轮询后台异步查询状态与结果（`QUEUED`/`RUNNING` 返回进度与已耗时，终态返回 `SUCCESS`/`FAILED`/`CANCELED`/`TIMEOUT` 完整 `SqlExecuteResultVO`；结果保留 15 分钟） | `workbench:sql:execute` |
 | `POST` | `/api/sql-workbench/cancel` | 按 `queryId` 主动中止执行中 SQL（`Statement.cancel()`） | `workbench:sql:cancel` |
 | `GET` | `/api/sql-workbench/history` | 查询我的/当前工单 SQL 执行历史（Query: `taskId?`, `datasourceId?`, `current`, `size`） | `workbench:sql:access` |
 | `GET` | `/api/sql-workbench/drafts` | 获取工作台多 Tab 草稿（Query: `taskId?`） | `workbench:sql:access` |
