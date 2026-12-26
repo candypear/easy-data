@@ -62,11 +62,17 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+
 
 /**
  * SQL 工作台只读查询、取消、历史、草稿与 Pipeline 锁定服务实现类
@@ -109,6 +115,23 @@ public class SqlWorkbenchServiceImpl implements SqlWorkbenchService, DisposableB
         return t;
     });
 
+    private static final AtomicInteger ASYNC_WORKER_SEQ = new AtomicInteger();
+
+    /** 后台异步查询独立工作线程池（与 Tomcat 前台 HTTP 请求线程彻底隔离） */
+    private final ExecutorService asyncQueryExecutor = new ThreadPoolExecutor(
+            3, 6, 60L, TimeUnit.SECONDS, new LinkedBlockingQueue<>(100),
+            r -> {
+                Thread t = new Thread(r, "sql-async-worker-" + ASYNC_WORKER_SEQ.incrementAndGet());
+                t.setDaemon(true);
+                return t;
+            },
+            new ThreadPoolExecutor.AbortPolicy());
+
+    /** 异步查询状态与结果缓存：queryId -> AsyncQueryState */
+    private final Map<String, AsyncQueryState> asyncResults = new ConcurrentHashMap<>();
+
+    private static final long ASYNC_RESULT_TTL_MS = 15 * 60 * 1000L;
+
     public SqlWorkbenchServiceImpl(DsDatasourceMapper dsDatasourceMapper,
                                    DsJdbcDriverMapper dsJdbcDriverMapper,
                                    SqlDraftMapper sqlDraftMapper,
@@ -135,21 +158,88 @@ public class SqlWorkbenchServiceImpl implements SqlWorkbenchService, DisposableB
 
     @Override
     public SqlExecuteResultVO executePreview(SqlExecuteDTO dto) {
+        PreparedQuery prepared = prepareQuery(dto);
+        SqlExecuteResultVO vo = runPreparedQuery(prepared);
+        if (!"SUCCESS".equals(vo.getStatus())) {
+            throw new BusinessException(vo.getMessage());
+        }
+        return vo;
+    }
+
+    @Override
+    public SqlExecuteResultVO submitAsyncQuery(SqlExecuteDTO dto) {
+        PreparedQuery prepared = prepareQuery(dto);
+        long now = System.currentTimeMillis();
+        cleanupExpiredAsyncResults(now);
+
+        AsyncQueryState state = new AsyncQueryState(prepared.queryId, prepared.userId, prepared.effectiveMaxRows, now);
+        asyncResults.put(prepared.queryId, state);
+        try {
+            asyncQueryExecutor.execute(() -> {
+                state.status = "RUNNING";
+                SqlExecuteResultVO vo = runPreparedQuery(prepared);
+                state.result = vo;
+                state.status = vo.getStatus();
+            });
+        } catch (RejectedExecutionException e) {
+            asyncResults.remove(prepared.queryId, state);
+            throw new BusinessException("后台查询队列繁忙，请稍后重试");
+        }
+
+        SqlExecuteResultVO queued = baseStatusVO(prepared.queryId, "QUEUED", prepared.effectiveMaxRows);
+        queued.setMessage("查询已提交后台独立线程执行，可继续在页面操作或点击停止");
+        return queued;
+    }
+
+    @Override
+    public SqlExecuteResultVO getAsyncQueryStatus(String queryId) {
+        LoginUser loginUser = SecurityUtils.requireLoginUser();
+        AsyncQueryState state = asyncResults.get(queryId);
+        if (state == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND.getCode(), "查询任务不存在或结果已过期");
+        }
+        if (!loginUser.isSuperAdmin() && !loginUser.getUserId().equals(state.userId)) {
+            throw new BusinessException(ResultCode.FORBIDDEN.getCode(), "无权查看他人的查询结果");
+        }
+        SqlExecuteResultVO done = state.result;
+        if (done != null) {
+            return done;
+        }
+        SqlExecuteResultVO running = baseStatusVO(state.queryId, state.status, state.maxRows);
+        running.setDurationMs(System.currentTimeMillis() - state.submitMs);
+        running.setMessage("QUEUED".equals(state.status) ? "查询排队中..." : "查询正在后台执行中...");
+        return running;
+    }
+
+    private void cleanupExpiredAsyncResults(long nowMs) {
+        if (asyncResults.size() < 200) {
+            return;
+        }
+        for (Map.Entry<String, AsyncQueryState> entry : asyncResults.entrySet()) {
+            AsyncQueryState s = entry.getValue();
+            if (s.result != null && nowMs - s.submitMs > ASYNC_RESULT_TTL_MS) {
+                asyncResults.remove(entry.getKey(), s);
+            }
+        }
+    }
+
+    private PreparedQuery prepareQuery(SqlExecuteDTO dto) {
         LoginUser loginUser = SecurityUtils.requireLoginUser();
         String clientIp = SecurityUtils.getClientIp();
         String queryId = StringUtils.hasText(dto.getQueryId())
                 ? dto.getQueryId().trim()
                 : "q_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
 
-        // 1. 校验数据源工作台访问权限
         dsDatasourceService.assertUserCanAccess(loginUser, dto.getDatasourceId(), "workbench");
         DsDatasource ds = dsDatasourceMapper.selectById(dto.getDatasourceId());
+        if (ds == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND.getCode(), "数据源不存在");
+        }
         DsJdbcDriver driver = dsJdbcDriverMapper.selectById(ds.getDriverId());
         if (driver == null) {
             throw new BusinessException("数据源关联驱动不存在");
         }
 
-        // 2. 校验执行模式（仅允许 EXPLORE / TASK_PREVIEW；关联任务时校验归属）
         String execMode = "TASK_PREVIEW".equalsIgnoreCase(dto.getExecMode()) ? "TASK_PREVIEW" : "EXPLORE";
         Long taskId = null;
         if ("TASK_PREVIEW".equals(execMode)) {
@@ -161,8 +251,6 @@ public class SqlWorkbenchServiceImpl implements SqlWorkbenchService, DisposableB
         }
 
         long startMs = System.currentTimeMillis();
-
-        // 3. 四道防线只读安全校验（拦截时独立记录 BLOCKED 日志后抛出异常）
         ReadOnlySqlGuard.ValidationResult guardResult;
         try {
             guardResult = readOnlySqlGuard.validateAndClean(dto.getSqlText(), driver.getDbType());
@@ -173,27 +261,31 @@ public class SqlWorkbenchServiceImpl implements SqlWorkbenchService, DisposableB
             throw blocked;
         }
 
-        // 4. 计算硬上限预览行数与超时时间
         int dsLimit = ds.getMaxPreviewRows() == null ? hardPreviewMaxRows : Math.min(ds.getMaxPreviewRows(), hardPreviewMaxRows);
         int requestedMax = (dto.getMaxRows() != null && dto.getMaxRows() > 0) ? Math.min(dto.getMaxRows(), dsLimit) : dsLimit;
         int effectiveMaxRows = Math.max(1, requestedMax);
         int timeoutSec = (ds.getQueryTimeoutSec() != null && ds.getQueryTimeoutSec() > 0)
                 ? ds.getQueryTimeoutSec() : defaultTimeoutSeconds;
 
+        return new PreparedQuery(queryId, loginUser.getUserId(), execMode, taskId, ds.getId(),
+                dto.getSqlText(), guardResult.getExecutableSql(), effectiveMaxRows, timeoutSec, clientIp);
+    }
+
+    private SqlExecuteResultVO runPreparedQuery(PreparedQuery p) {
+        long startMs = System.currentTimeMillis();
         ActiveQuery active = null;
         ScheduledFuture<?> watchdogTask = null;
 
-        try (Connection conn = poolManager.getConnection(ds.getId());
+        try (Connection conn = poolManager.getConnection(p.datasourceId);
              Statement stmt = conn.createStatement()) {
-            // 统一采用 JDBC setMaxRows(N+1) 零改写截断，适配 InterSystems Caché 2016.2 等所有方言
-            stmt.setMaxRows(effectiveMaxRows + 1);
+            stmt.setMaxRows(p.effectiveMaxRows + 1);
             try {
-                stmt.setQueryTimeout(timeoutSec);
+                stmt.setQueryTimeout(p.timeoutSec);
             } catch (Exception ignored) {
             }
 
-            active = new ActiveQuery(queryId, loginUser.getUserId(), stmt);
-            activeQueries.put(queryId, active);
+            active = new ActiveQuery(p.queryId, p.userId, stmt);
+            activeQueries.put(p.queryId, active);
 
             final ActiveQuery watched = active;
             watchdogTask = watchdogExecutor.schedule(() -> {
@@ -203,10 +295,9 @@ public class SqlWorkbenchServiceImpl implements SqlWorkbenchService, DisposableB
                     } catch (Exception ignored) {
                     }
                 }
-            }, timeoutSec, TimeUnit.SECONDS);
+            }, p.timeoutSec, TimeUnit.SECONDS);
 
-            // 下发原始清洗后 SQL（保留 Caché -> 和 %ID 等真实语法）
-            boolean hasResultSet = stmt.execute(guardResult.getExecutableSql());
+            boolean hasResultSet = stmt.execute(p.executableSql);
             List<SqlExecuteResultVO.SqlColumnDefVO> columns = new ArrayList<>();
             List<Map<String, Object>> rows = new ArrayList<>();
             boolean truncated = false;
@@ -233,7 +324,7 @@ public class SqlWorkbenchServiceImpl implements SqlWorkbenchService, DisposableB
                     }
 
                     while (rs.next()) {
-                        if (rows.size() >= effectiveMaxRows) {
+                        if (rows.size() >= p.effectiveMaxRows) {
                             truncated = true;
                             break;
                         }
@@ -247,21 +338,21 @@ public class SqlWorkbenchServiceImpl implements SqlWorkbenchService, DisposableB
             }
 
             long durationMs = System.currentTimeMillis() - startMs;
-            SqlExecLog savedLog = recordExecLog(queryId, loginUser.getUserId(), execMode, null, taskId,
-                    ds.getId(), dto.getSqlText(), "SUCCESS", rows.size(), durationMs, null, clientIp);
+            SqlExecLog savedLog = recordExecLog(p.queryId, p.userId, p.execMode, null, p.taskId,
+                    p.datasourceId, p.sqlText, "SUCCESS", rows.size(), durationMs, null, p.clientIp);
 
             SqlExecuteResultVO vo = new SqlExecuteResultVO();
-            vo.setQueryId(queryId);
+            vo.setQueryId(p.queryId);
             vo.setExecLogId(savedLog.getId());
             vo.setStatus("SUCCESS");
             vo.setColumns(columns);
             vo.setRows(rows);
             vo.setRowCount(rows.size());
             vo.setTruncated(truncated);
-            vo.setMaxRows(effectiveMaxRows);
+            vo.setMaxRows(p.effectiveMaxRows);
             vo.setDurationMs(durationMs);
             vo.setMessage(truncated
-                    ? "查询成功，结果已按预览上限截断展示前 " + effectiveMaxRows + " 行"
+                    ? "查询成功，结果已按预览上限截断展示前 " + p.effectiveMaxRows + " 行"
                     : "查询成功，共返回 " + rows.size() + " 行");
             return vo;
         } catch (Exception e) {
@@ -273,17 +364,34 @@ public class SqlWorkbenchServiceImpl implements SqlWorkbenchService, DisposableB
                 message = "查询已被用户主动中止";
             } else if (active != null && active.timedOut.get()) {
                 status = "TIMEOUT";
-                message = "查询超时（超过 " + timeoutSec + " 秒）已被系统强制中止";
+                message = "查询超时（超过 " + p.timeoutSec + " 秒）已被系统强制中止";
             }
-            recordExecLog(queryId, loginUser.getUserId(), execMode, null, taskId,
-                    ds.getId(), dto.getSqlText(), status, 0, durationMs, message, clientIp);
-            throw new BusinessException(message);
+            SqlExecLog savedLog = recordExecLog(p.queryId, p.userId, p.execMode, null, p.taskId,
+                    p.datasourceId, p.sqlText, status, 0, durationMs, message, p.clientIp);
+            SqlExecuteResultVO failVo = baseStatusVO(p.queryId, status, p.effectiveMaxRows);
+            failVo.setExecLogId(savedLog.getId());
+            failVo.setDurationMs(durationMs);
+            failVo.setMessage(message);
+            return failVo;
         } finally {
             if (watchdogTask != null) {
                 watchdogTask.cancel(false);
             }
-            activeQueries.remove(queryId);
+            activeQueries.remove(p.queryId);
         }
+    }
+
+    private static SqlExecuteResultVO baseStatusVO(String queryId, String status, int maxRows) {
+        SqlExecuteResultVO vo = new SqlExecuteResultVO();
+        vo.setQueryId(queryId);
+        vo.setStatus(status);
+        vo.setColumns(new ArrayList<>());
+        vo.setRows(new ArrayList<>());
+        vo.setRowCount(0);
+        vo.setTruncated(false);
+        vo.setMaxRows(maxRows);
+        vo.setDurationMs(0L);
+        return vo;
     }
 
     @Override
@@ -433,6 +541,7 @@ public class SqlWorkbenchServiceImpl implements SqlWorkbenchService, DisposableB
     @Override
     public void destroy() {
         watchdogExecutor.shutdownNow();
+        asyncQueryExecutor.shutdownNow();
     }
 
     private WfTask requireOwnedExportTask(Long taskId, LoginUser loginUser) {
@@ -600,6 +709,49 @@ public class SqlWorkbenchServiceImpl implements SqlWorkbenchService, DisposableB
             this.queryId = queryId;
             this.userId = userId;
             this.statement = statement;
+        }
+    }
+
+    private static class PreparedQuery {
+        private final String queryId;
+        private final Long userId;
+        private final String execMode;
+        private final Long taskId;
+        private final Long datasourceId;
+        private final String sqlText;
+        private final String executableSql;
+        private final int effectiveMaxRows;
+        private final int timeoutSec;
+        private final String clientIp;
+
+        private PreparedQuery(String queryId, Long userId, String execMode, Long taskId, Long datasourceId,
+                              String sqlText, String executableSql, int effectiveMaxRows, int timeoutSec, String clientIp) {
+            this.queryId = queryId;
+            this.userId = userId;
+            this.execMode = execMode;
+            this.taskId = taskId;
+            this.datasourceId = datasourceId;
+            this.sqlText = sqlText;
+            this.executableSql = executableSql;
+            this.effectiveMaxRows = effectiveMaxRows;
+            this.timeoutSec = timeoutSec;
+            this.clientIp = clientIp;
+        }
+    }
+
+    private static class AsyncQueryState {
+        private final String queryId;
+        private final Long userId;
+        private final int maxRows;
+        private final long submitMs;
+        private volatile String status = "QUEUED";
+        private volatile SqlExecuteResultVO result;
+
+        private AsyncQueryState(String queryId, Long userId, int maxRows, long submitMs) {
+            this.queryId = queryId;
+            this.userId = userId;
+            this.maxRows = maxRows;
+            this.submitMs = submitMs;
         }
     }
 }

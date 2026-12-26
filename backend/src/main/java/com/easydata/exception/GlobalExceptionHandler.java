@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -97,6 +98,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public Result<Void> handleHttpMessageNotReadableException(HttpMessageNotReadableException e) {
         return Result.fail(ResultCode.PARAM_ERROR.getCode(), "请求体格式不正确");
+    }
+
+    /**
+     * 缺少必填 multipart 文件参数异常
+     */
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public Result<Void> handleMissingServletRequestPartException(MissingServletRequestPartException e) {
+        return Result.fail(ResultCode.PARAM_ERROR.getCode(), "缺少必填文件参数：" + e.getRequestPartName());
     }
 
     /**

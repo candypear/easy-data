@@ -55,6 +55,24 @@ public class SqlWorkbenchController {
     }
 
     /**
+     * 提交后台异步只读查询，立即返回 queryId，由独立后台线程池执行
+     */
+    @PostMapping("/execute-async")
+    @PreAuthorize("@perm.has('workbench:sql:execute')")
+    public Result<SqlExecuteResultVO> executeAsync(@RequestBody @Validated SqlExecuteDTO dto) {
+        return Result.success(sqlWorkbenchService.submitAsyncQuery(dto));
+    }
+
+    /**
+     * 轮询后台异步查询状态与结果
+     */
+    @GetMapping("/execute-async/{queryId}")
+    @PreAuthorize("@perm.has('workbench:sql:execute')")
+    public Result<SqlExecuteResultVO> getAsyncResult(@PathVariable String queryId) {
+        return Result.success(sqlWorkbenchService.getAsyncQueryStatus(queryId));
+    }
+
+    /**
      * 主动中止正在执行的查询
      *
      * @param dto 取消入参

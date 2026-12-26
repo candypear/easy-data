@@ -122,10 +122,22 @@ export const sqlWorkbenchApi = {
     queryId?: string
     datasourceId: number
     sqlText: string
-    mode: 'EXPLORE' | 'TASK_PREVIEW'
+    execMode: 'EXPLORE' | 'TASK_PREVIEW'
     taskId?: number | null
     maxRows?: number
   }) => http.post<SqlExecuteResult>('/api/sql-workbench/execute', payload),
+  executeAsync: (payload: {
+    queryId?: string
+    datasourceId: number
+    sqlText: string
+    execMode: 'EXPLORE' | 'TASK_PREVIEW'
+    taskId?: number | null
+    maxRows?: number
+  }) => http.post<SqlExecuteResult>('/api/sql-workbench/execute-async', payload),
+  getAsyncResult: (queryId: string) =>
+    http.get<SqlExecuteResult>(`/api/sql-workbench/execute-async/${encodeURIComponent(queryId)}`, {
+      _silent: true,
+    }),
   cancel: (queryId: string) =>
     http.post<void>('/api/sql-workbench/cancel', { queryId }),
   history: (params: Record<string, unknown>) =>
@@ -147,7 +159,7 @@ export const sqlWorkbenchApi = {
     datasourceId: number
     sqlText: string
     execLogId?: number
-    mode: 'TASK_PREVIEW'
+    execMode: 'TASK_PREVIEW'
   }) =>
     http.post<{ taskId: number; datasourceId: number; sqlText: string; execLogId?: number }>(
       '/api/sql-workbench/lock-for-pipeline',

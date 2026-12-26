@@ -1,5 +1,6 @@
 package com.easydata.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -27,6 +28,7 @@ public class SqlExecuteDTO implements Serializable {
     private String sqlText;
 
     /** 执行模式：EXPLORE-自由探查 TASK_PREVIEW-关联工单预览 */
+    @JsonAlias("mode")
     private String execMode = "EXPLORE";
 
     /** 关联 EXPORT 任务ID（仅 TASK_PREVIEW 时传入） */
