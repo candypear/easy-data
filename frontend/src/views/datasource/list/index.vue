@@ -89,8 +89,8 @@ function buildJdbcUrlFromDriver() {
   const drv = drivers.value.find((d) => d.id === form.value.driverId)
   if (!drv) return
   if (drv.defaultPort && !editingId.value) form.value.port = drv.defaultPort
-  if (drv.jdbcUrlTemplate) {
-    form.value.jdbcUrl = drv.jdbcUrlTemplate
+  if (drv.urlTemplate) {
+    form.value.jdbcUrl = drv.urlTemplate
       .replace('{host}', form.value.host || '127.0.0.1')
       .replace('{port}', String(form.value.port || drv.defaultPort || 3306))
       .replace('{database}', form.value.databaseOrNs || '')
@@ -256,7 +256,7 @@ const columns: DataTableColumns<DatasourceItem> = [
   {
     title: '方言',
     key: 'dbType',
-    width: 120,
+    width: 190,
     render: (row) => h(DictTag, { code: 'ds_db_type', value: row.dbType || 'MYSQL' }),
   },
   {

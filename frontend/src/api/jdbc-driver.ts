@@ -6,13 +6,13 @@ export interface JdbcDriverItem {
   dbType: string
   driverVersion: string
   driverClass: string
-  jarPath?: string
-  jarSha256?: string
-  extraJarsJson?: string
-  jdbcUrlTemplate?: string
+  urlTemplate?: string
   defaultPort?: number
+  jarPaths?: string[]
+  sha256?: string
   status: number
-  referencedCount?: number
+  referencedDatasourceCount?: number
+  uploaderName?: string
   remark?: string
   createTime?: string
   updateTime?: string
@@ -22,9 +22,10 @@ export interface JdbcDriverTemplate {
   dbType: string
   label: string
   driverClass: string
-  jdbcUrlTemplate: string
+  urlTemplate: string
   defaultPort: number
-  validationQuery: string
+  testQuery?: string
+  hint?: string
 }
 
 export const jdbcDriverApi = {
@@ -35,13 +36,9 @@ export const jdbcDriverApi = {
   templates: () =>
     http.get<JdbcDriverTemplate[]>('/api/jdbc-drivers/templates'),
   upload: (formData: FormData) =>
-    http.post<JdbcDriverItem>('/api/jdbc-drivers', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    }),
+    http.post<JdbcDriverItem>('/api/jdbc-drivers', formData),
   update: (id: number | string, formData: FormData) =>
-    http.put<JdbcDriverItem>(`/api/jdbc-drivers/${id}`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    }),
+    http.put<JdbcDriverItem>(`/api/jdbc-drivers/${id}`, formData),
   remove: (id: number | string) =>
     http.delete<void>(`/api/jdbc-drivers/${id}`),
 }

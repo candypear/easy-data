@@ -15,14 +15,14 @@ const templates = ref<JdbcDriverTemplate[]>([])
 const modalShow = ref(false)
 const submitting = ref(false)
 const editingId = ref<number | null>(null)
-const selectedFile = ref<File | null>(null)
+const selectedFiles = ref<File[]>([])
 
 const form = ref({
   name: '',
   dbType: 'CACHE',
   driverVersion: '',
   driverClass: '',
-  jdbcUrlTemplate: '',
+  urlTemplate: '',
   defaultPort: 1972,
   remark: '',
 })
@@ -45,28 +45,28 @@ function applyTemplate(dbType: string) {
   const tpl = templates.value.find((t) => t.dbType === dbType)
   if (tpl && !editingId.value) {
     form.value.driverClass = tpl.driverClass
-    form.value.jdbcUrlTemplate = tpl.jdbcUrlTemplate
+    form.value.urlTemplate = tpl.urlTemplate
     form.value.defaultPort = tpl.defaultPort
   }
 }
 
 function openCreate() {
   editingId.value = null
-  selectedFile.value = null
-  form.value = { name: '', dbType: 'CACHE', driverVersion: '', driverClass: '', jdbcUrlTemplate: '', defaultPort: 1972, remark: '' }
+  selectedFiles.value = []
+  form.value = { name: '', dbType: 'CACHE', driverVersion: '', driverClass: '', urlTemplate: '', defaultPort: 1972, remark: '' }
   applyTemplate('CACHE')
   modalShow.value = true
 }
 
 function openEdit(row: JdbcDriverItem) {
   editingId.value = row.id
-  selectedFile.value = null
+  selectedFiles.value = []
   form.value = {
     name: row.name,
     dbType: row.dbType,
     driverVersion: row.driverVersion,
     driverClass: row.driverClass,
-    jdbcUrlTemplate: row.jdbcUrlTemplate || '',
+    urlTemplate: row.urlTemplate || '',
     defaultPort: row.defaultPort || 3306,
     remark: row.remark || '',
   }
@@ -75,7 +75,7 @@ function openEdit(row: JdbcDriverItem) {
 
 function onFileChange(e: Event) {
   const input = e.target as HTMLInputElement
-  selectedFile.value = input.files?.[0] || null
+  selectedFiles.value = Array.from(input.files || [])
 }
 
 async function handleSubmit() {
@@ -83,7 +83,7 @@ async function handleSubmit() {
     discrete.message.warning('请填写驱动名称和驱动类名')
     return
   }
-  if (!editingId.value && !selectedFile.value) {
+  if (!editingId.value && !selectedFiles.value.length) {
     discrete.message.warning('请上传 JDBC 驱动 .jar 文件')
     return
   }
@@ -94,11 +94,11 @@ async function handleSubmit() {
     fd.append('dbType', form.value.dbType)
     fd.append('driverVersion', form.value.driverVersion.trim() || '1.0.0')
     fd.append('driverClass', form.value.driverClass.trim())
-    fd.append('jdbcUrlTemplate', form.value.jdbcUrlTemplate.trim())
+    fd.append('urlTemplate', form.value.urlTemplate.trim())
     fd.append('defaultPort', String(form.value.defaultPort || 0))
     fd.append('remark', form.value.remark || '')
-    if (selectedFile.value) {
-      fd.append('jarFile', selectedFile.value)
+    for (const file of selectedFiles.value) {
+      fd.append('files', file)
     }
     if (editingId.value) {
       await jdbcDriverApi.update(editingId.value, fd)
@@ -125,7 +125,7 @@ const columns: DataTableColumns<JdbcDriverItem> = [
   {
     title: '方言类型',
     key: 'dbType',
-    width: 140,
+    width: 190,
     render: (row) => h(DictTag, { code: 'ds_db_type', value: row.dbType }),
   },
   {
@@ -142,16 +142,16 @@ const columns: DataTableColumns<JdbcDriverItem> = [
   },
   {
     title: 'JAR SHA-256',
-    key: 'jarSha256',
+    key: 'sha256',
     width: 140,
     render: (row) =>
-      h('span', { class: 'font-mono text-xs text-fg-muted', title: row.jarSha256 }, row.jarSha256 ? `${row.jarSha256.slice(0, 12)}...` : '-'),
+      h('span', { class: 'font-mono text-xs text-fg-muted', title: row.sha256 }, row.sha256 ? `${row.sha256.slice(0, 12)}...` : '-'),
   },
   {
     title: '引用数',
-    key: 'referencedCount',
+    key: 'referencedDatasourceCount',
     width: 80,
-    render: (row) => h(NTag, { size: 'small', bordered: false, class: 'tabular-nums' }, () => `${row.referencedCount ?? 0}`),
+    render: (row) => h(NTag, { size: 'small', bordered: false, class: 'tabular-nums' }, () => `${row.referencedDatasourceCount ?? 0}`),
   },
   {
     title: '操作',
@@ -219,16 +219,17 @@ const columns: DataTableColumns<JdbcDriverItem> = [
           <NInput v-model:value="form.driverClass" placeholder="com.intersys.jdbc.CacheDriver" class="font-mono" />
         </NFormItem>
         <NFormItem label="URL 模板">
-          <NInput v-model:value="form.jdbcUrlTemplate" placeholder="jdbc:Cache://{host}:{port}/{database}" class="font-mono" />
+          <NInput v-model:value="form.urlTemplate" placeholder="jdbc:Cache://{host}:{port}/{database}" class="font-mono" />
         </NFormItem>
         <NFormItem label="默认端口">
           <NInputNumber v-model:value="form.defaultPort" :min="1" :max="65535" class="w-full" />
         </NFormItem>
         <NFormItem :label="editingId ? '替换 JAR（可选）' : '上传 JAR 文件'" :required="!editingId">
           <div class="w-full space-y-1">
-            <input type="file" accept=".jar" class="text-xs text-fg" @change="onFileChange" />
-            <div v-if="selectedFile" class="font-mono text-xs text-primary">
-              已选：{{ selectedFile.name }} ({{ (selectedFile.size / 1024).toFixed(1) }} KB)
+            <input type="file" accept=".jar" multiple class="text-xs text-fg" @change="onFileChange" />
+            <div class="text-xs text-fg-muted">可多选主驱动 JAR 与伴生依赖 JAR，首个文件作为主驱动</div>
+            <div v-for="file in selectedFiles" :key="file.name" class="font-mono text-xs text-primary">
+              已选：{{ file.name }} ({{ (file.size / 1024).toFixed(1) }} KB)
             </div>
           </div>
         </NFormItem>
